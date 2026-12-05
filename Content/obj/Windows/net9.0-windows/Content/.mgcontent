@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SourceFileCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Profile>Reach</Profile>
+  <Platform>Windows</Platform>
+  <Config />
+  <SourceFiles>
+    <File>D:/dev/roguelancer/Content/SunEffect.fx</File>
+    <File>D:/dev/roguelancer/Content/SHAPES/sphere.fbx</File>
+    <File>D:/dev/roguelancer/Content/Fonts/HudFont.spritefont</File>
+    <File>D:/dev/roguelancer/Content/SHIPS/scimitar/Scimitar2.fbx</File>
+    <File>D:/dev/roguelancer/Content/debris/debris.fbx</File>
+    <File>D:/dev/roguelancer/Content/SHIPS/PI_TRANSPORT/PI_TRANSPORT.fbx</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/lava.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/grunge.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/grunge2.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/soil.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/soil2.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/rock.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/sand.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/soil4.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/crackedsand.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/rocks2.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/rocks3.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone2.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone3.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone4.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone5.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone6.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone7.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/stone8.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/ice.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/ice2.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/sand2.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/ice3.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/water.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/water2.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/water3.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/water4.png</File>
+    <File>D:/dev/roguelancer/Content/TEXTURES/cloud4.png</File>
+    <File>D:/dev/roguelancer/Content/BASES/TRACK_RING/TRACK_RING.fbx</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus.fbx</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_BaseColor.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Emissive.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Metallic.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Normal.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Roughness.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_BaseColor.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Emissive.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Metallic.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Normal.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Roughness.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/spaceStation/source/p_887_spaceStation.fbx</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Diffuse.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Emission.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Metalness.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Normal.png</File>
+    <File>D:/dev/roguelancer/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Roughness.png</File>
+  </SourceFiles>
+  <DestFiles>
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+  </DestFiles>
+</SourceFileCollection>

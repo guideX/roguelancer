@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <SourceFile>D:/dev/roguelancer/Content/SHIPS/PI_TRANSPORT/PI_TRANSPORT.fbx</SourceFile>
+  <SourceTime>2025-11-23T08:07:36.241848-08:00</SourceTime>
+  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/SHIPS/PI_TRANSPORT/PI_TRANSPORT.xnb</DestFile>
+  <DestTime>2026-12-05T09:30:54.0122241-08:00</DestTime>
+  <Importer>FbxImporter</Importer>
+  <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
+  <Processor>ModelProcessor</Processor>
+  <ProcessorTime>2025-10-20T07:25:32-07:00</ProcessorTime>
+  <Dependencies />
+  <BuildAsset />
+  <BuildOutput />
+</PipelineBuildEvent>

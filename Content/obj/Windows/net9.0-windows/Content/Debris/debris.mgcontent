@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <SourceFile>D:/dev/roguelancer/Content/debris/debris.fbx</SourceFile>
+  <SourceTime>2022-03-07T15:01:20-08:00</SourceTime>
+  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/debris/debris.xnb</DestFile>
+  <DestTime>2026-12-05T09:30:53.9587703-08:00</DestTime>
+  <Importer>FbxImporter</Importer>
+  <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
+  <Processor>ModelProcessor</Processor>
+  <ProcessorTime>2025-10-20T07:25:32-07:00</ProcessorTime>
+  <Dependencies />
+  <BuildAsset>
+    <string>D:/dev/roguelancer/Content/bin/Windows/Content/Debris/débris_Mat_AlbedoTransparency_0.xnb</string>
+    <string>D:/dev/roguelancer/Content/bin/Windows/Content/debris/PlanetteDébris_None_AlbedoTransparency_0.xnb</string>
+  </BuildAsset>
+  <BuildOutput />
+</PipelineBuildEvent>

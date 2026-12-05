@@ -1,0 +1,325 @@
+#----------------------------- Global Properties ----------------------------#
+
+/outputDir:bin/$(Platform)
+/intermediateDir:obj/$(Platform)
+/platform:Windows
+/config:
+/profile:Reach
+/compress:False
+
+#-------------------------------- References --------------------------------#
+
+
+#---------------------------------- Content ---------------------------------#
+
+#begin SunEffect.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/build:SunEffect.fx
+
+#begin SHAPES/sphere.fbx
+/importer:FbxImporter
+/processor:ModelProcessor
+/build:SHAPES/sphere.fbx
+
+#begin Fonts/HudFont.spritefont
+/importer:FontDescriptionImporter
+/processor:FontDescriptionProcessor
+/build:Fonts/HudFont.spritefont
+
+#begin SHIPS/scimitar/Scimitar2.fbx
+/importer:FbxImporter
+/processor:ModelProcessor
+/build:SHIPS/scimitar/Scimitar2.fbx
+
+#begin debris/debris.fbx
+/importer:FbxImporter
+/processor:ModelProcessor
+/build:debris/debris.fbx
+
+#begin SHIPS/PI_TRANSPORT/PI_TRANSPORT.fbx
+/importer:FbxImporter
+/processor:ModelProcessor
+/build:SHIPS/PI_TRANSPORT/PI_TRANSPORT.fbx
+
+#begin TEXTURES/lava.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/lava.png
+
+#begin TEXTURES/grunge.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/grunge.png
+
+#begin TEXTURES/grunge2.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/grunge2.png
+
+#begin TEXTURES/soil.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/soil.png
+
+#begin TEXTURES/soil2.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/soil2.png
+
+#begin TEXTURES/rock.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/rock.png
+
+#begin TEXTURES/sand.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/sand.png
+
+#begin TEXTURES/soil4.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/soil4.png
+
+#begin TEXTURES/crackedsand.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/crackedsand.png
+
+#begin TEXTURES/rocks2.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/rocks2.png
+
+#begin TEXTURES/rocks3.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/rocks3.png
+
+#begin TEXTURES/stone.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone.png
+
+#begin TEXTURES/stone2.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone2.png
+
+#begin TEXTURES/stone3.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone3.png
+
+#begin TEXTURES/stone4.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone4.png
+
+#begin TEXTURES/stone5.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone5.png
+
+#begin TEXTURES/stone6.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone6.png
+
+#begin TEXTURES/stone7.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone7.png
+
+#begin TEXTURES/stone8.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/stone8.png
+
+#begin TEXTURES/ice.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/ice.png
+
+#begin TEXTURES/ice2.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/ice2.png
+
+#begin TEXTURES/sand2.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/sand2.png
+
+#begin TEXTURES/ice3.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/ice3.png
+
+#begin TEXTURES/water.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/water.png
+
+#begin TEXTURES/water2.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/water2.png
+
+#begin TEXTURES/water3.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/water3.png
+
+#begin TEXTURES/water4.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/water4.png
+
+#begin TEXTURES/cloud4.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:TEXTURES/cloud4.png
+
+#begin BASES/TRACK_RING/TRACK_RING.fbx
+/importer:FbxImporter
+/processor:ModelProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:DefaultEffect=BasicEffect
+/processorParam:GenerateMipmaps=True
+/processorParam:GenerateTangentFrames=False
+/processorParam:PremultiplyTextureAlpha=True
+/processorParam:PremultiplyVertexColors=True
+/processorParam:ResizeTexturesToPowerOfTwo=False
+/processorParam:RotationX=0
+/processorParam:RotationY=0
+/processorParam:RotationZ=0
+/processorParam:Scale=1
+/processorParam:SwapWindingOrder=False
+/processorParam:TextureFormat=Color
+/build:BASES/TRACK_RING/TRACK_RING.fbx
+
+#begin STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus.fbx
+/importer:FbxImporter
+/processor:ModelProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:DefaultEffect=BasicEffect
+/processorParam:GenerateMipmaps=True
+/processorParam:GenerateTangentFrames=False
+/processorParam:PremultiplyTextureAlpha=True
+/processorParam:PremultiplyVertexColors=True
+/processorParam:ResizeTexturesToPowerOfTwo=False
+/processorParam:RotationX=0
+/processorParam:RotationY=0
+/processorParam:RotationZ=0
+/processorParam:Scale=1
+/processorParam:SwapWindingOrder=False
+/processorParam:TextureFormat=Color
+/build:STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus.fbx
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_BaseColor.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_BaseColor.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Emissive.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Emissive.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Metallic.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Metallic.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Normal.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Normal.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Roughness.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Core_Roughness.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_BaseColor.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_BaseColor.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Emissive.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Emissive.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Metallic.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Metallic.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Normal.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Normal.png
+
+#begin STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Roughness.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_Roughness.png
+
+#begin STATIONS/spaceStation/source/p_887_spaceStation.fbx
+/importer:FbxImporter
+/processor:ModelProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:DefaultEffect=BasicEffect
+/processorParam:GenerateMipmaps=True
+/processorParam:GenerateTangentFrames=False
+/processorParam:PremultiplyTextureAlpha=True
+/processorParam:PremultiplyVertexColors=True
+/processorParam:ResizeTexturesToPowerOfTwo=False
+/processorParam:RotationX=0
+/processorParam:RotationY=0
+/processorParam:RotationZ=0
+/processorParam:Scale=1
+/processorParam:SwapWindingOrder=False
+/processorParam:TextureFormat=Color
+/build:STATIONS/spaceStation/source/p_887_spaceStation.fbx
+
+#begin STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Diffuse.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Diffuse.png
+
+#begin STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Emission.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Emission.png
+
+#begin STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Metalness.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Metalness.png
+
+#begin STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Normal.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Normal.png
+
+#begin STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Roughness.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/build:STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Roughness.png
+
+
+
+
+
+
+
+
+
+

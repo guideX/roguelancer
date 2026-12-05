@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <SourceFile>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_BaseColor.png</SourceFile>
+  <SourceTime>2024-09-14T15:31:44-07:00</SourceTime>
+  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/STATIONS/ROTATOR_NEXUS/textures/SpaceStation_Parts_BaseColor.xnb</DestFile>
+  <DestTime>2026-12-05T09:31:07.9103553-08:00</DestTime>
+  <Importer>TextureImporter</Importer>
+  <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
+  <Processor>TextureProcessor</Processor>
+  <ProcessorTime>2025-10-20T07:25:32-07:00</ProcessorTime>
+  <Dependencies />
+  <BuildAsset />
+  <BuildOutput />
+</PipelineBuildEvent>
