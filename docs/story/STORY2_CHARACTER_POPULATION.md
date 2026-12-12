@@ -211,7 +211,22 @@ Tour reports: `story2_tour_report*.md`.
 
 ## 8. Clean-clone content qualification
 
-See the appendix that the commit adds below.
+Performed on commit `c113332`, with `git clone --no-hardlinks --branch STORY_MODE` into a scratch folder:
+
+| Step | Result |
+|---|---|
+| Fresh clone, `Restore-ContentDependencies.ps1 -VerifyOnly` | Exit 1: exactly the 2 required files are missing (`Content/Textures/stone4.png` and `Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Normal.png`). The 8 optional files are skipped |
+| `Restore-ContentDependencies.ps1 -Source D:\dev\roguelancer` | Both restored after SHA-256 matched; re-verify exits 0 |
+| `dotnet tool restore; dotnet build Roguelancer.sln -c Debug` in the clone | **Build succeeded: 0 errors, 134 warnings.** `stone4.xnb` and `MergedBake_Bake1_PBR_Normal.xnb` were produced |
+| `--story2-smoke` run from the clone | **141 passed, 0 failed**, including the manifest checks |
+
+**Conclusion:** the branch is reproducible **from committed content plus two documented, hash-verified external files**. It is **not** reproducible from Git alone. `STORY2_CONTENT_REPRODUCIBILITY.md` gives the details and the owner decisions that would close the gap.
+
+**Side finding: the tracked build cache.**
+* `Content/obj/**/*.mgcontent` is tracked in Git and stores absolute output paths under `D:/dev/roguelancer/Content/…`.
+* The clone's first content build therefore printed 52 "Cleaning D:/dev/roguelancer/Content/….xnb" lines. These are stale output paths outside the clone.
+* None of those files existed, and nothing in either checkout was deleted or changed: main's tracked files are unmodified, and none of the 52 paths exists or ever existed in history.
+* It is still a hazard. Untracking `Content/obj` (it is generated output) is recommended as a separate, small change approved by the owner.
 
 ## 9. Owner playtest
 

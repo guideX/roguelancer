@@ -37,7 +37,15 @@ dotnet build Roguelancer.sln -c Debug
 
 The script never overwrites an existing file. It copies a file only when the source's SHA-256 matches the manifest, and it exits non-zero while a required file is still missing.
 
-The clean-clone qualification for this phase is reported in `STORY2_CHARACTER_POPULATION.md` §8.
+**Clean-clone qualification (commit `c113332`):**
+1. `-VerifyOnly` reported exactly the 2 required files missing.
+2. Restoring them from `D:\dev\roguelancer` passed hash verification.
+3. The clone then built with 0 errors (`stone4.xnb` and the station normal map were produced).
+4. `--story2-smoke` passed 141/0.
+
+Details are in `STORY2_CHARACTER_POPULATION.md` §8.
+
+**Tracked build cache.** `Content/obj/**/*.mgcontent` (MonoGame's incremental cache) is committed, and it records absolute paths in `D:/dev/roguelancer`. A clone's first content build tries to clean those stale paths. That is harmless in this qualification, because none of those files exist, but generated output should not be tracked. Untracking `Content/obj` is recommended as a separate, owner-approved change.
 
 ## 4. Licensing restrictions
 
@@ -56,3 +64,4 @@ The clean-clone qualification for this phase is reported in `STORY2_CHARACTER_PO
    * commit a 4096² down-sample, which would be about 15–25 MB;
    * keep it external, as now.
 3. **Sci-Fi_07:** confirm the licence before STORY_MODE is pushed to the public remote.
+4. **`Content/obj`:** approve untracking the generated MonoGame build cache.
