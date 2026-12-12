@@ -10,7 +10,7 @@ namespace Roguelancer {
     /// <summary>
     /// Roguelancer Game Class
     /// </summary>
-    public class RoguelancerGame : Game {
+    public partial class RoguelancerGame : Game {
         public const int StartingPlayerCredits = 3000;
 
         /// <summary>
@@ -481,6 +481,7 @@ namespace Roguelancer {
             _runTradeRouteValidationSmoke = args?.Any(arg => string.Equals(arg, "--trade-route-validation-smoke", StringComparison.OrdinalIgnoreCase)) == true;
             _devTradeRouteValidation = TradeRouteValidationBootstrap.IsRequested(args);
             _runAllSmoke = args?.Any(arg => string.Equals(arg, "--all-smoke", StringComparison.OrdinalIgnoreCase)) == true;
+            _storyOptions = StoryLaunchOptions.Parse(args);
             _runPerformanceDiagnostics = args?.Any(arg => string.Equals(arg, "--perf-diagnostics", StringComparison.OrdinalIgnoreCase)) == true;
             _performanceAutoStation = args?.Any(arg => string.Equals(arg, "--perf-station", StringComparison.OrdinalIgnoreCase)) == true;
             _performanceAutoMission = args?.Any(arg => string.Equals(arg, "--perf-mission", StringComparison.OrdinalIgnoreCase)) == true;
@@ -2000,6 +2001,15 @@ namespace Roguelancer {
                 var result = RunTrafficSmokeTest();
                 Environment.Exit(result.Failed == 0 ? 0 : 1);
             }
+
+            if (_storyOptions.RunStory1Smoke)
+            {
+                var result = RunStory1DetentionSmokeTest();
+                Environment.Exit(result.Failed == 0 ? 0 : 1);
+            }
+
+            // STORY1 development entry (--story-detention). Default startup is unchanged.
+            InitializeStoryDevelopmentEntry();
         }
 
         private (int Passed, int Failed) RunAllSmokeTests()
@@ -2059,6 +2069,7 @@ namespace Roguelancer {
             RunAllSmokeSuite("phase 86 spaceflight encounter HUD state cleanup smoke", RunPhase86SmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("phase 87 discoverable derelict salvage smoke", RunPhase87SmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("phase 88 multi-system derelict exploration smoke", RunPhase88SmokeTest, ref suitesPassed, ref suitesFailed);
+            RunAllSmokeSuite("story 1 detention facility smoke", RunStory1DetentionSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction distress response smoke", RunFactionDistressResponseSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction combat escalation smoke", RunFactionCombatEscalationSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction combat disengagement smoke", RunFactionCombatDisengagementSmokeTest, ref suitesPassed, ref suitesFailed);
@@ -3742,6 +3753,22 @@ namespace Roguelancer {
                 _prevKeys = keyboardState;
                 _prevMouseState = mouseState;
                 return; // Skip the rest of the update logic
+            }
+
+            // STORY1 detention facility (development entry only).
+            if (_storyMode) {
+                UpdateStoryMode(gameTime, keyboardState, mouseState);
+                _prevKeys = keyboardState;
+                _prevMouseState = mouseState;
+                base.Update(gameTime);
+                return;
+            }
+            if (_storyOptions.DevEntryEnabled && !_stationTestMode && keyboardState.IsKeyDown(Keys.F9) && _prevKeys.IsKeyUp(Keys.F9)) {
+                EnterStoryMode(keyboardState, "F9 re-entry");
+                _prevKeys = keyboardState;
+                _prevMouseState = mouseState;
+                base.Update(gameTime);
+                return;
             }
 
             // Station interior path. The authoritative ship, flight camera, and
@@ -7521,20 +7548,7 @@ namespace Roguelancer {
                 string modelPath = Path.Combine(root, "Models", "GuyWalking2.glb");
                 if (!File.Exists(modelPath)) throw new FileNotFoundException("The station-test character model was not found", modelPath);
 
-                CharacterAsset prototypeAdam = _stationCharacterAssets.GetOrAdd(StationBarSocial.SharedCharacterAssetId, () =>
-                {
-                    Console.WriteLine($"[STATION TEST] Loading shared Prototype Adam source assets from {root}");
-                    (CharacterGltfAsset model, CharacterGltfAnimationClip forward) = CharacterGltfAsset.LoadWithAnimation(modelPath, extractImages: true);
-                    Dictionary<CharacterAnimationState, CharacterGltfAnimationClip?> clips = new();
-                    clips[CharacterAnimationState.WalkForward] = forward;
-                    clips[CharacterAnimationState.Idle] = LoadStationAnimation(root, "GuyIdle.glb") ?? forward;
-                    clips[CharacterAnimationState.WalkBackward] = LoadStationAnimation(root, "GuyWalkingBackwards.glb") ?? forward;
-                    clips[CharacterAnimationState.RunForward] = LoadStationAnimation(root, "GuyRunning.glb") ?? forward;
-                    clips[CharacterAnimationState.StrafeLeft] = LoadStationAnimation(root, "GuyStrafeLeft.glb") ?? forward;
-                    clips[CharacterAnimationState.StrafeRight] = LoadStationAnimation(root, "GuyStrafeRight.glb") ?? forward;
-                    clips[CharacterAnimationState.Jump] = LoadStationAnimation(root, "GuyJumping.glb") ?? forward;
-                    return new CharacterAsset("prototype-adam", model, clips, CharacterModelConfiguration.AdamMixamo);
-                });
+                CharacterAsset prototypeAdam = GetOrLoadPrototypeAdamAsset(root, modelPath);
 
                 player = new PlayerCharacter(prototypeAdam, _stationTestScene, _stationCharacterSkinningEffect);
                 if (RequestedStationNpcCount >= 1)
@@ -7637,6 +7651,28 @@ namespace Roguelancer {
             }
         }
 
+        /// <summary>
+        /// Shared Prototype Adam asset (model + animation clips), parsed once and
+        /// reused by station sessions and the STORY1 detention facility.
+        /// </summary>
+        private CharacterAsset GetOrLoadPrototypeAdamAsset(string root, string modelPath)
+        {
+            return _stationCharacterAssets.GetOrAdd(StationBarSocial.SharedCharacterAssetId, () =>
+            {
+                Console.WriteLine($"[STATION TEST] Loading shared Prototype Adam source assets from {root}");
+                (CharacterGltfAsset model, CharacterGltfAnimationClip forward) = CharacterGltfAsset.LoadWithAnimation(modelPath, extractImages: true);
+                Dictionary<CharacterAnimationState, CharacterGltfAnimationClip?> clips = new();
+                clips[CharacterAnimationState.WalkForward] = forward;
+                clips[CharacterAnimationState.Idle] = LoadStationAnimation(root, "GuyIdle.glb") ?? forward;
+                clips[CharacterAnimationState.WalkBackward] = LoadStationAnimation(root, "GuyWalkingBackwards.glb") ?? forward;
+                clips[CharacterAnimationState.RunForward] = LoadStationAnimation(root, "GuyRunning.glb") ?? forward;
+                clips[CharacterAnimationState.StrafeLeft] = LoadStationAnimation(root, "GuyStrafeLeft.glb") ?? forward;
+                clips[CharacterAnimationState.StrafeRight] = LoadStationAnimation(root, "GuyStrafeRight.glb") ?? forward;
+                clips[CharacterAnimationState.Jump] = LoadStationAnimation(root, "GuyJumping.glb") ?? forward;
+                return new CharacterAsset("prototype-adam", model, clips, CharacterModelConfiguration.AdamMixamo);
+            });
+        }
+
         private Vector3 GetPerformanceNpcPosition(int index)
         {
             int characterIndex = index + 1; // The player is character zero.
@@ -7688,6 +7724,7 @@ namespace Roguelancer {
                 _stationCharacterAssets.Dispose();
                 _stationTestScene?.Dispose();
                 _stationCharacterEffect?.Dispose();
+                DisposeStoryMode();
             }
             base.Dispose(disposing);
         }
@@ -7721,6 +7758,10 @@ namespace Roguelancer {
         }
 
         private void DrawCore(GameTime gameTime) {
+            if (_storyMode) {
+                DrawStoryMode(gameTime);
+                return;
+            }
             if (_stationTestMode) {
                 DrawStationTestMode(gameTime);
                 return;

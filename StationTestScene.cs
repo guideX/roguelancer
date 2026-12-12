@@ -17,7 +17,7 @@ public enum StationAirlockState
 }
 
 /// <summary>Purpose-built industrial bay for the temporary developer on-foot mode.</summary>
-public sealed class StationTestScene : IDisposable
+public sealed class StationTestScene : IInteriorEnvironment, IDisposable
 {
     private readonly List<StationSurface> _surfaces = new();
     private readonly List<StationCollider> _colliders = new();

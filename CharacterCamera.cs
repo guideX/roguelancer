@@ -27,6 +27,28 @@ public sealed class CharacterCamera
     public Vector3 Position { get; private set; }
     public Vector3 Target { get; private set; }
     public float YawDegrees => _yaw;
+    public float PitchDegrees => _pitch;
+
+    /// <summary>
+    /// Eye height used by <see cref="FirstPerson"/> mode, in metres above the
+    /// capsule's feet (the capsule is 1.8 m tall).
+    /// </summary>
+    public const float FirstPersonEyeHeight = 1.62f;
+
+    /// <summary>
+    /// Opt-in first-person view. The station bay keeps its established
+    /// over-shoulder default (false); the STORY1 detention facility enables it.
+    /// Movement axes, mouse look and key bindings are identical in both views.
+    /// </summary>
+    public bool FirstPerson { get; set; }
+
+    /// <summary>Sets view orientation directly (used by scripted inspection tours).</summary>
+    public void SetOrientation(float yawDegrees, float pitchDegrees)
+    {
+        _yaw = yawDegrees;
+        _pitch = MathHelper.Clamp(pitchDegrees, -65.0f, 35.0f);
+        _initialized = false;
+    }
 
     public void Reset(Vector3 playerPosition, float playerYawDegrees)
     {
@@ -39,7 +61,7 @@ public sealed class CharacterCamera
     public void Update(Vector3 playerPosition, float deltaSeconds, bool recenterMouse)
         => Update(playerPosition, deltaSeconds, recenterMouse, null);
 
-    public void Update(Vector3 playerPosition, float deltaSeconds, bool recenterMouse, StationTestScene? collisionScene, PerformanceDiagnostics diagnostics = null)
+    public void Update(Vector3 playerPosition, float deltaSeconds, bool recenterMouse, IInteriorEnvironment? collisionScene, PerformanceDiagnostics diagnostics = null)
     {
         Point center = new(_graphicsDevice.Viewport.Width / 2, _graphicsDevice.Viewport.Height / 2);
         MouseState mouse = Mouse.GetState();
@@ -55,8 +77,21 @@ public sealed class CharacterCamera
         if (Keyboard.GetState().IsKeyDown(Keys.PageUp)) _pitch = MathHelper.Clamp(_pitch + 55.0f * deltaSeconds, -65.0f, 35.0f);
         if (Keyboard.GetState().IsKeyDown(Keys.PageDown)) _pitch = MathHelper.Clamp(_pitch - 55.0f * deltaSeconds, -65.0f, 35.0f);
 
-        Vector3 target = playerPosition + new Vector3(0.0f, 1.05f, 0.0f);
         Vector3 direction = ViewDirection(_yaw, _pitch);
+        if (FirstPerson)
+        {
+            Vector3 eye = playerPosition + new Vector3(0.0f, FirstPersonEyeHeight, 0.0f);
+            _smoothedPosition = eye;
+            _smoothedTarget = eye + direction;
+            _initialized = true;
+            Position = eye;
+            Target = _smoothedTarget;
+            View = Matrix.CreateLookAt(Position, Target, Vector3.Up);
+            Projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(70.0f), _graphicsDevice.Viewport.AspectRatio, 0.05f, 250.0f);
+            return;
+        }
+
+        Vector3 target = playerPosition + new Vector3(0.0f, 1.05f, 0.0f);
         Vector3 desiredPosition = target - direction * PreferredDistance;
         StationCameraCollision collision;
         if (diagnostics == null)

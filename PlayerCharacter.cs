@@ -14,16 +14,16 @@ public sealed class PlayerCharacter
     private const float StrafeSpeed = 2.6f;
     private const float JumpVelocity = 4.5f;
     private const float Gravity = -18.0f;
-    private readonly StationTestScene _scene;
-    private readonly CharacterAsset _assets;
-    private readonly CharacterAnimationController _animation;
-    private readonly CharacterRenderer _renderer;
+    private readonly IInteriorEnvironment _scene;
+    private readonly CharacterAsset? _assets;
+    private readonly CharacterAnimationController? _animation;
+    private readonly CharacterRenderer? _renderer;
     private readonly CharacterModelConfiguration _modelConfiguration;
     private KeyboardState _previousKeyboard;
 
     public PlayerCharacter(
         CharacterAsset assets,
-        StationTestScene scene,
+        IInteriorEnvironment scene,
         Effect? skinningEffect = null)
     {
         _assets = assets ?? throw new ArgumentNullException(nameof(assets));
@@ -35,10 +35,24 @@ public sealed class PlayerCharacter
         ResetToSpawn();
     }
 
+    /// <summary>
+    /// Body-less controller used when no character model is available (for
+    /// example, while the Prototype Adam GLBs are unrecovered). Movement,
+    /// collision, grounding and respawn are identical to the animated path;
+    /// only skinned rendering and animation are absent. Callers draw their own
+    /// clearly-labelled placeholder (see <see cref="DetentionFacilityScene"/>).
+    /// </summary>
+    public PlayerCharacter(IInteriorEnvironment scene)
+    {
+        _scene = scene ?? throw new ArgumentNullException(nameof(scene));
+        _modelConfiguration = CharacterModelConfiguration.AdamMixamo;
+        ResetToSpawn();
+    }
+
     public PlayerCharacter(
         CharacterGltfAsset asset,
         IReadOnlyDictionary<CharacterAnimationState, CharacterGltfAnimationClip?> clips,
-        StationTestScene scene,
+        IInteriorEnvironment scene,
         CharacterModelConfiguration? modelConfiguration = null)
         : this(
             new CharacterAsset(
@@ -63,17 +77,20 @@ public sealed class PlayerCharacter
     public string SurfaceLabel { get; private set; } = "Bay floor";
     public float CapsuleRadius => CapsuleControllerMath.Radius;
     public float CapsuleHeight => CapsuleControllerMath.StandingHeight;
-    public CharacterAnimationController Animation => _animation;
-    public CharacterRenderer Renderer => _renderer;
-    public CharacterAsset Assets => _assets;
+    /// <summary>False for the body-less placeholder controller.</summary>
+    public bool HasCharacterModel => _renderer != null;
+    public CharacterAnimationController Animation => _animation!;
+    public CharacterRenderer Renderer => _renderer!;
+    public CharacterAsset Assets => _assets!;
     public CharacterModelConfiguration ModelConfiguration => _modelConfiguration;
     public Vector3 LogicalForward => ForwardFromYaw(YawDegrees);
     public Vector3 RenderedModelForward => _modelConfiguration.GetRenderedForward(YawDegrees);
     public bool CapsuleDebugVisible { get; set; }
-    public string StateLabel => _animation.State.ToString();
+    public string StateLabel => _animation?.State.ToString() ?? (IsGrounded ? "Placeholder" : "Placeholder (airborne)");
 
     public void LoadGraphics(GraphicsDevice graphicsDevice)
     {
+        if (_renderer == null) return;
         _renderer.LoadGraphics(graphicsDevice);
         UpdatePose();
     }
@@ -91,8 +108,25 @@ public sealed class PlayerCharacter
         SurfaceLabel = "Bay floor";
         IsGrounded = true;
         VerticalVelocity = 0.0f;
-        _animation.Reset();
+        _animation?.Reset();
         _previousKeyboard = Keyboard.GetState();
+    }
+
+    /// <summary>
+    /// Places the controller at a position (development tours and scripted
+    /// placement). Clears motion state; the next update re-grounds it.
+    /// </summary>
+    public void Teleport(Vector3 position, float yawDegrees)
+    {
+        Position = position;
+        YawDegrees = yawDegrees;
+        GroundPoint = position;
+        GroundNormal = Vector3.Up;
+        RequestedMovement = Vector3.Zero;
+        RequestedMovementDirection = Vector3.Zero;
+        ActualHorizontalVelocity = Vector3.Zero;
+        IsGrounded = true;
+        VerticalVelocity = 0.0f;
     }
 
     public void Update(KeyboardState keyboard, CharacterCamera camera, float deltaSeconds, PerformanceDiagnostics diagnostics)
@@ -107,7 +141,15 @@ public sealed class PlayerCharacter
         CharacterAnimationState inputState = SelectAnimationState(forwardHeld, backwardHeld, leftHeld, rightHeld, runHeld);
         using (diagnostics.Measure("station.animation.state"))
         {
-            if (!_animation.IsOneShot)
+            if (_animation == null)
+            {
+                if (jumpPressed && IsGrounded)
+                {
+                    VerticalVelocity = JumpVelocity;
+                    IsGrounded = false;
+                }
+            }
+            else if (!_animation.IsOneShot)
             {
                 if (jumpPressed && IsGrounded)
                 {
@@ -151,16 +193,20 @@ public sealed class PlayerCharacter
             : Vector3.Zero;
         if (Position.Y < -3.0f || _scene.IsOutOfBounds(Position)) ResetToSpawn();
 
-        using (diagnostics.Measure("station.animation.time"))
+        if (_animation != null)
         {
-            _animation.Update(deltaSeconds);
+            using (diagnostics.Measure("station.animation.time"))
+            {
+                _animation.Update(deltaSeconds);
+            }
+            if (_animation.IsFinished && IsGrounded) _animation.SetState(inputState);
         }
-        if (_animation.IsFinished && IsGrounded) _animation.SetState(inputState);
         _previousKeyboard = keyboard;
     }
 
     public void UpdatePose(PerformanceDiagnostics diagnostics = null)
     {
+        if (_animation == null || _renderer == null) return;
         if (diagnostics == null)
         {
             _renderer.UpdatePose(_animation.EvaluateLocalPose(stripJumpRootVertical: true));
