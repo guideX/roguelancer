@@ -92,16 +92,27 @@ public sealed class CharacterGltfAnimationClip
 {
     private readonly Dictionary<int, CharacterGltfNodeCurves> _curves;
 
-    internal CharacterGltfAnimationClip(string name, float duration, Dictionary<int, CharacterGltfNodeCurves> curves)
+    internal CharacterGltfAnimationClip(string name, float duration, Dictionary<int, CharacterGltfNodeCurves> curves, IReadOnlyDictionary<int, string> targetNodeNames = null)
     {
         Name = string.IsNullOrWhiteSpace(name) ? "Animation" : name;
         Duration = MathF.Max(duration, 0.001f);
         _curves = curves;
+        TargetNodeNames = targetNodeNames ?? new Dictionary<int, string>();
     }
 
     public string Name { get; }
     public float Duration { get; }
     public int ChannelCount => _curves.Count;
+
+    /// <summary>
+    /// Node indices animated by this clip. Clips bind to nodes by index, so a
+    /// clip is only valid on a model whose node table matches (STORY2
+    /// compatibility check, see <see cref="CharacterAnimationCompatibility"/>).
+    /// </summary>
+    public IEnumerable<int> TargetNodeIndices => _curves.Keys;
+
+    /// <summary>Names of the animated nodes as authored in the clip's own file (empty when unknown).</summary>
+    public IReadOnlyDictionary<int, string> TargetNodeNames { get; }
 
     public Matrix4x4 SampleLocal(CharacterGltfNode node, int nodeIndex, float time, int rootNodeIndex, bool stripRootVertical)
     {
@@ -240,7 +251,16 @@ internal sealed class CharacterGltfDocument : IDisposable
         }
 
         string name = animation.TryGetProperty("name", out JsonElement nameElement) ? nameElement.GetString() ?? "Animation" : "Animation";
-        return new CharacterGltfAnimationClip(name, duration, curves);
+        Dictionary<int, string> targetNames = new();
+        bool hasNodes = _root.TryGetProperty("nodes", out JsonElement nodeArray);
+        foreach (int nodeIndex in curves.Keys)
+        {
+            string nodeName = string.Empty;
+            if (hasNodes && nodeIndex >= 0 && nodeIndex < nodeArray.GetArrayLength() && nodeArray[nodeIndex].TryGetProperty("name", out JsonElement nodeNameElement))
+                nodeName = nodeNameElement.GetString() ?? string.Empty;
+            targetNames[nodeIndex] = nodeName;
+        }
+        return new CharacterGltfAnimationClip(name, duration, curves, targetNames);
     }
 
     private List<CharacterGltfNode> DecodeNodes()

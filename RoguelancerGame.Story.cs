@@ -37,6 +37,12 @@ namespace Roguelancer {
         private bool _storyEntryKeyHeld;
         private int _storyEntryCount;
         private StoryTourState? _storyTour;
+        // STORY2: on-foot NPC population (reusable character infrastructure).
+        private readonly DetentionPopulation _storyPopulation = new();
+        private StoryCharacterAssetLibrary? _storyCharacterLibrary;
+        private bool _storyShowNpcDiagnostics;
+        private StoryCharacterPreview? _storyPreview;
+        private bool _storyPreviewAttempted;
 
         // ------------------------------------------------------------------
         // Entry / exit
@@ -104,6 +110,7 @@ namespace Roguelancer {
             _storyCamera.Update(_storyPlayer.Position, 0.0f, recenterMouse: false, _storyScene);
             _storyInteractions.Clear();
             _storyInteractions.AddRange(_storyScene.BuildInteractions(SayStory));
+            PopulateStoryFacility();
             _storyMessage = "You wake in cell A-3. Liberty Navy Detention Facility LNDF-04.";
             _storyMessageRemaining = 6.0f;
             _storyEscapeHeld = keyboardState.IsKeyDown(Keys.Escape);
@@ -123,6 +130,8 @@ namespace Roguelancer {
             if (!_storyMode) return;
             _storyMode = false;
             _storyInteractions.Clear();
+            _storyPopulation.Clear();
+            Console.WriteLine("[STORY2] Population cleared on exit (shared character assets stay cached).");
             _storyMessage = string.Empty;
             _storyMessageRemaining = 0.0f;
             IsMouseVisible = !_playerShip.IsFreeFlightMode;
@@ -134,6 +143,11 @@ namespace Roguelancer {
 
         private void DisposeStoryMode()
         {
+            _storyPopulation.Dispose();
+            _storyPreview?.Dispose();
+            _storyPreview = null;
+            _storyCharacterLibrary?.Dispose();
+            _storyCharacterLibrary = null;
             _storyPlayer?.Renderer?.Dispose();
             _storyScene?.Dispose();
             _storyScene = null;
@@ -151,6 +165,68 @@ namespace Roguelancer {
             {
                 Console.WriteLine($"[STORY1 DETENTION SMOKE] FAIL exception: {ex}");
                 return (0, 1);
+            }
+        }
+
+        /// <summary>
+        /// STORY2: (re)builds the NPC population for a fresh visit. Populate is
+        /// idempotent, so re-entry replaces rather than duplicates NPCs.
+        /// Genuine character models are used automatically when their GLBs are
+        /// present; otherwise each NPC is a labelled role placeholder.
+        /// </summary>
+        private void PopulateStoryFacility()
+        {
+            if (_storyScene == null) return;
+            _storyCharacterLibrary ??= new StoryCharacterAssetLibrary(StoryCharacterCatalog.DefaultRoots(), _stationCharacterAssets);
+            try
+            {
+                _storyPopulation.Populate(_storyScene, _storyCharacterLibrary, GraphicsDevice, _stationCharacterSkinningEffect);
+            }
+            catch (Exception ex)
+            {
+                // A broken genuine asset must not take the facility down.
+                Console.WriteLine($"[STORY2] Population failed, facility continues unpopulated: {ex}");
+                _storyPopulation.Clear();
+                return;
+            }
+            Console.WriteLine($"[STORY2] Populated {DetentionPopulationPlan.PopulationId}: npcs={_storyPopulation.Characters.Count}, genuine={_storyPopulation.GenuineCount}, placeholders={_storyPopulation.PlaceholderCount}, populate#={_storyPopulation.PopulateCount}, obstacles={_storyScene.CharacterObstacles.Count}");
+            foreach (IGrouping<string, OnFootCharacter> group in _storyPopulation.Characters.GroupBy(c => c.DefinitionId))
+                Console.WriteLine($"[STORY2]   {group.Key}: {group.Count()} npc(s), {group.First().Resolution.Summary}");
+            LoadStoryCharacterPreview();
+            StoryCharacterResolution adam = _storyCharacterLibrary.Resolve(StoryCharacterCatalog.AdamId);
+            Console.WriteLine($"[STORY2] Adam presentation: {(_storyPlayer?.HasCharacterModel == true ? "GENUINE Prototype Adam" : "PLACEHOLDER")} ({adam.Summary})");
+            foreach (string missing in adam.MissingFiles) Console.WriteLine($"[STORY2]   missing Adam file: {missing}");
+        }
+
+        private (int Passed, int Failed) RunStory2CharacterSmokeTest()
+        {
+            try
+            {
+                return new Story2CharacterPopulationSmokeTest().Run();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[STORY2 CHARACTER SMOKE] FAIL exception: {ex}");
+                return (0, 1);
+            }
+        }
+
+        /// <summary>Development-only GLB character preview (--story-character-preview=DIR). Loaded once.</summary>
+        private void LoadStoryCharacterPreview()
+        {
+            if (_storyPreviewAttempted || _storyOptions.CharacterPreviewDirectory == null) return;
+            _storyPreviewAttempted = true;
+            try
+            {
+                _storyPreview = StoryCharacterPreview.Load(_storyOptions.CharacterPreviewDirectory);
+                _storyPreview.LoadGraphics(GraphicsDevice, _stationCharacterSkinningEffect);
+                Console.WriteLine($"[STORY2 PREVIEW] DEV character preview from {_storyPreview.Directory}: model {_storyPreview.ModelFile}, clips={_storyPreview.ClipCount}, gpuSkinning={_storyPreview.Instances[0].Renderer?.IsGpuSkinningEnabled}, bounds r={_storyPreview.Asset.LocalBounds.Radius:0.00} c={FormatVector(_storyPreview.Asset.LocalBounds.Center)}");
+                foreach (string line in _storyPreview.Report) Console.WriteLine($"[STORY2 PREVIEW]   {line}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[STORY2 PREVIEW] Preview unavailable: {ex.Message}");
+                _storyPreview = null;
             }
         }
 
@@ -205,6 +281,8 @@ namespace Roguelancer {
                 _storyCamera.SetOrientation(_storyCamera.YawDegrees, _storyCamera.FirstPerson ? 0.0f : -12.0f);
             }
             if (Pressed(Keys.F6)) _storyShowMarkers = !_storyShowMarkers;
+            if (Pressed(Keys.F7)) _storyShowNpcDiagnostics = !_storyShowNpcDiagnostics;
+            if (Pressed(Keys.F5) && _storyPreview != null) SayStory($"DEV preview clip: {_storyPreview.NextClip()}");
             if (Pressed(Keys.H)) _storyShowHelp = !_storyShowHelp;
             if (Pressed(Keys.F12)) _storyPlayer.CapsuleDebugVisible = !_storyPlayer.CapsuleDebugVisible;
             if (Pressed(Keys.R))
@@ -214,6 +292,8 @@ namespace Roguelancer {
             }
 
             _storyScene.Update(dt);
+            _storyPopulation.Update(dt);
+            _storyPreview?.Update(dt);
             _storyPlayer.Update(keyboard, _storyCamera, dt, _performanceDiagnostics);
             _storyCamera.Update(_storyPlayer.Position, dt, recenterMouse: IsActive, _storyScene);
 
@@ -238,6 +318,7 @@ namespace Roguelancer {
 
             _storyScene.Draw(view, projection);
             DrawStoryHangarCraft(view, projection);
+            DrawStoryPopulation(view, projection);
 
             if (!_storyCamera.FirstPerson)
             {
@@ -265,6 +346,32 @@ namespace Roguelancer {
             GraphicsDevice.DepthStencilState = DepthStencilState.Default;
 
             if (_storyTour?.PendingCapturePath != null) CaptureStoryScreenshot(_storyTour.PendingCapturePath);
+        }
+
+        /// <summary>
+        /// STORY2: draws every NPC. Genuine characters use the shared station
+        /// character renderer (GPU skinning when available); missing models use
+        /// the scene's labelled role placeholder bodies.
+        /// </summary>
+        private void DrawStoryPopulation(Matrix view, Matrix projection)
+        {
+            if (_storyScene == null) return;
+            BoundingFrustum frustum = new(view * projection);
+            IEnumerable<OnFootCharacter> characters = _storyPreview == null ? _storyPopulation.Characters : _storyPopulation.Characters.Concat(_storyPreview.Instances);
+            foreach (OnFootCharacter npc in characters)
+            {
+                if (frustum.Contains(new BoundingSphere(npc.Position + new Vector3(0, 0.9f, 0), 1.2f)) == ContainmentType.Disjoint) continue;
+                if (npc.Renderer != null && _stationCharacterEffect != null)
+                {
+                    npc.UpdatePose();
+                    npc.Renderer.Draw(_stationCharacterEffect, npc.WorldMatrix, view, projection, Color.White,
+                        new Vector3(0.30f, 0.34f, 0.44f), new Vector3(0.58f, 0.64f, 0.78f), new Vector3(-0.35f, -0.85f, -0.40f), _performanceDiagnostics);
+                }
+                else
+                {
+                    _storyScene.DrawCharacterPlaceholder(npc.PlaceholderLook, npc.PlaceholderWorldMatrix, view, projection);
+                }
+            }
         }
 
         /// <summary>
@@ -331,9 +438,40 @@ namespace Roguelancer {
                 }
             }
 
+            // STORY2 development NPC diagnostics (F7): identity, role, model, animation, asset status.
+            if (_storyShowNpcDiagnostics)
+            {
+                foreach (OnFootCharacter npc in _storyPopulation.Characters)
+                {
+                    Vector3 p = npc.Position + new Vector3(0, 2.05f, 0);
+                    float distance = Vector3.Distance(eye, p);
+                    if (distance > 16.0f) continue;
+                    Vector3 screen = GraphicsDevice.Viewport.Project(p, _storyCamera.Projection, _storyCamera.View, Matrix.Identity);
+                    if (screen.Z < 0.0f || screen.Z > 1.0f || screen.X < -200 || screen.X > width + 200) continue;
+                    if (!_storyScene.Geometry.IsSegmentClear(eye, npc.Position + new Vector3(0, 1.6f, 0))) continue;
+                    string[] lines =
+                    {
+                        npc.Id,
+                        $"{npc.Role} | {npc.FactionId.Replace("story.faction.", string.Empty)}",
+                        $"{npc.DefinitionId.Replace("story.character.", string.Empty)} | {npc.AnimationLabel}",
+                        npc.IsPlaceholder ? "PLACEHOLDER (genuine model missing)" : "GENUINE MODEL",
+                    };
+                    float scale = MathHelper.Clamp(4.5f / MathF.Max(distance, 0.5f), 0.34f, 0.55f);
+                    float y = screen.Y - lines.Length * 20 * scale * 1.6f;
+                    foreach (string line in lines)
+                    {
+                        Vector2 size = _font.MeasureString(line) * scale;
+                        Color color = line.StartsWith("PLACEHOLDER", StringComparison.Ordinal) ? new Color(255, 170, 60) : line == "GENUINE MODEL" ? new Color(120, 230, 140) : new Color(210, 225, 255);
+                        _spriteBatch.Draw(_pixel, new Rectangle((int)(screen.X - size.X * 0.5f - 4), (int)y - 1, (int)size.X + 8, (int)size.Y + 2), Color.Black * 0.6f);
+                        _spriteBatch.DrawString(_font, line, new Vector2(screen.X - size.X * 0.5f, y), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                        y += size.Y + 2;
+                    }
+                }
+            }
+
             // Status panel.
             DetentionArea? area = _storyScene.AreaAt(_storyPlayer.Position);
-            int panelHeight = _storyShowHelp ? 214 : 96;
+            int panelHeight = _storyShowHelp ? 240 : 118;
             Rectangle panel = new(16, 16, 560, panelHeight);
             _spriteBatch.Draw(_pixel, panel, Color.Black * 0.62f);
             _spriteBatch.Draw(_pixel, new Rectangle(panel.X, panel.Y, panel.Width, 3), new Color(90, 140, 230));
@@ -341,19 +479,32 @@ namespace Roguelancer {
             _spriteBatch.DrawString(_font, $"Location: {area?.DisplayName ?? "Threshold"}", new Vector2(panel.X + 12, panel.Y + 31), Color.White, 0f, Vector2.Zero, 0.85f, SpriteEffects.None, 0f);
             string body = _storyPlayer.HasCharacterModel ? "Adam (Prototype Adam model)" : "PLACEHOLDER BODY - Adam model unavailable";
             _spriteBatch.DrawString(_font, $"{(_storyCamera.FirstPerson ? "First person" : "Third person")}  |  {body}", new Vector2(panel.X + 12, panel.Y + 52), Color.LightGray, 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
+            string population = _storyPopulation.Characters.Count == 0
+                ? "NPCs: none"
+                : _storyPopulation.PlaceholderCount == 0
+                    ? $"NPCs: {_storyPopulation.Characters.Count} (genuine models)"
+                    : $"NPCs: {_storyPopulation.Characters.Count} - {_storyPopulation.PlaceholderCount} PLACEHOLDER bodies (genuine models missing)";
+            _spriteBatch.DrawString(_font, population, new Vector2(panel.X + 12, panel.Y + 70), _storyPopulation.PlaceholderCount > 0 ? new Color(255, 200, 120) : Color.LightGray, 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
+            if (_storyPreview != null)
+            {
+                string previewLine = $"DEV CHARACTER PREVIEW: {_storyPreview.ModelFile} [{_storyPreview.CurrentClipName}] / [{_storyPreview.SecondClipName}]  F5 next clip  (not Adam, not a story NPC)";
+                Vector2 previewSize = _font.MeasureString(previewLine) * 0.62f;
+                _spriteBatch.Draw(_pixel, new Rectangle(16, height - 92, (int)previewSize.X + 20, (int)previewSize.Y + 10), Color.Black * 0.65f);
+                _spriteBatch.DrawString(_font, previewLine, new Vector2(26, height - 87), new Color(140, 230, 255), 0f, Vector2.Zero, 0.62f, SpriteEffects.None, 0f);
+            }
             if (_storyScene.InspectionOverride)
-                _spriteBatch.DrawString(_font, "DEV INSPECTION OVERRIDE ACTIVE (not campaign escape)", new Vector2(panel.X + 12, panel.Y + 70), new Color(255, 170, 60), 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
+                _spriteBatch.DrawString(_font, "DEV INSPECTION OVERRIDE ACTIVE (not campaign escape)", new Vector2(panel.X + 12, panel.Y + 90), new Color(255, 170, 60), 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
             if (_storyShowHelp)
             {
                 string[] help =
                 {
                     "WASD move  Shift run  Space jump  Mouse look  E interact",
                     "V first/third person   F8 dev inspection override (restricted doors)",
-                    "F6 future NPC markers   R back to cell   F12 capsule   H hide help",
+                    "F6 NPC markers  F7 NPC diagnostics  R back to cell  F12 capsule  H help",
                     "Esc / F9 leave facility (F9 re-enters from flight)",
                 };
                 for (int i = 0; i < help.Length; i++)
-                    _spriteBatch.DrawString(_font, help[i], new Vector2(panel.X + 12, panel.Y + 98 + i * 26), new Color(200, 200, 200), 0f, Vector2.Zero, 0.68f, SpriteEffects.None, 0f);
+                    _spriteBatch.DrawString(_font, help[i], new Vector2(panel.X + 12, panel.Y + 120 + i * 26), new Color(200, 200, 200), 0f, Vector2.Zero, 0.68f, SpriteEffects.None, 0f);
             }
 
             // Interaction prompt.
@@ -412,6 +563,8 @@ namespace Roguelancer {
             public readonly List<StoryWalkStep> Walk = new();
             public readonly List<StoryProbe> Probes = new();
             public readonly List<(string Id, string Caption, Vector3 Position, float Yaw, float Pitch, bool Override, bool ThirdPerson)> Shots = new();
+            public readonly HashSet<string> DiagnosticShots = new(StringComparer.Ordinal);
+            public float[] Npc2StartTimes = Array.Empty<float>();
         }
 
         private void BeginStoryTour()
@@ -475,6 +628,23 @@ namespace Roguelancer {
             foreach (DetentionViewpoint viewpoint in _storyScene!.Viewpoints)
                 tour.Shots.Add((viewpoint.Id, viewpoint.Caption, viewpoint.Position, viewpoint.YawDegrees, viewpoint.PitchDegrees, viewpoint.RequiresInspectionOverride, false));
             tour.Shots.Add(("09_adam_presentation_third_person", "Adam's current on-foot presentation (third-person view)", new Vector3(-0.3f, 0, 7.0f), 0.0f, -14.0f, false, true));
+            // STORY2 population evidence.
+            tour.Shots.Add(("s2_01_adam_cell_third_person", "STORY2: Adam in cell A-3, third person", _storyScene.SpawnPosition, 90.0f, -12.0f, false, true));
+            tour.Shots.Add(("s2_02_adam_cell_block", "STORY2: Adam in Cell Block A near prisoners and the block guard", new Vector3(-0.6f, 0, 12.4f), 20.0f, -10.0f, false, true));
+            tour.Shots.Add(("s2_03_security_cell_block", "STORY2: Liberty Navy guard and prisoners in Cell Block A", new Vector3(-1.0f, 0, 22.0f), 170.0f, -5.0f, false, false));
+            tour.Shots.Add(("s2_04_prisoners_common", "STORY2: prisoners and staff in the common area", new Vector3(0.5f, 0, 25.0f), 0.0f, -7.0f, false, false));
+            tour.Shots.Add(("s2_05_prisoners_mess", "STORY2: prisoners and the mess guard in the mess hall", new Vector3(11.2f, 0, 25.2f), 55.0f, -8.0f, false, false));
+            tour.Shots.Add(("s2_06_security_checkpoint", "STORY2: guard and armoured response at the checkpoint (override)", new Vector3(0.0f, 0, -1.4f), 180.0f, -8.0f, true, false));
+            tour.Shots.Add(("s2_07_npc_diagnostics", "STORY2: F7 NPC diagnostics (identity, role, model, animation, status)", new Vector3(0.5f, 0, 25.0f), 0.0f, -7.0f, false, false));
+            tour.DiagnosticShots.Add("s2_07_npc_diagnostics");
+            tour.Shots.Add(("s2_08_first_person_npcs", "STORY2: first person facing the B-2 prisoner through the open cell door", new Vector3(1.0f, 0, 9.3f), 80.0f, -6.0f, false, false));
+            tour.Shots.Add(("s2_09_third_person_near_guard", "STORY2: third person beside the block guard", new Vector3(-0.2f, 0, 15.6f), 25.0f, -10.0f, false, true));
+            if (_storyPreview != null)
+            {
+                tour.Shots.Add(("s2_11_preview_skinned_pair", "STORY2 DEV PREVIEW: two skinned instances of one shared asset, independent clips", new Vector3(0.0f, 0, 34.6f), 180.0f, -8.0f, false, false));
+                tour.Shots.Add(("s2_12_preview_with_population", "STORY2 DEV PREVIEW: skinned preview pair among the population (third person)", new Vector3(-0.2f, 0, 25.2f), 0.0f, -9.0f, false, true));
+            }
+            tour.Shots.Add(("s2_10_officer_admin", "STORY2: duty officer in administration (override)", new Vector3(-7.4f, 0, -5.2f), -95.0f, -6.0f, true, false));
             _storyTour = tour;
             TourLog($"Tour started; output {directory}");
             TourLog($"Facility {DetentionFacilityScene.FacilityId}; spawn {FormatVector(_storyPlayer!.Position)}; area {_storyScene.AreaAt(_storyPlayer.Position)?.Id}");
@@ -482,6 +652,23 @@ namespace Roguelancer {
             TourCheck("Spawn capsule is clear of geometry", spawnClear, spawnHit);
             TourCheck("Spawn is inside Adam's cell", _storyScene.AreaAt(_storyPlayer.Position)?.Id == DetentionFacilityScene.AdamCellAreaId, _storyScene.AreaAt(_storyPlayer.Position)?.Id ?? "none");
             TourCheck("Spawn ground support at floor level", _storyScene.GetGround(_storyPlayer.Position).Found && MathF.Abs(_storyPlayer.Position.Y) < 0.01f, FormatVector(_storyPlayer.Position));
+
+            // STORY2 runtime population checks (real GraphicsDevice, real asset resolution).
+            IReadOnlyList<OnFootCharacter> npcs = _storyPopulation.Characters;
+            TourCheck("STORY2 population is present on entry", npcs.Count > 0, $"{npcs.Count} npcs, {_storyPopulation.GenuineCount} genuine, {_storyPopulation.PlaceholderCount} placeholder");
+            TourCheck("STORY2 NPC ids are unique", npcs.Select(n => n.Id).Distinct().Count() == npcs.Count);
+            TourCheck("STORY2 every NPC has graphics loaded", npcs.All(n => n.IsGraphicsLoaded));
+            TourCheck("STORY2 every NPC has a collision footprint", _storyScene.CharacterObstacles.Count == npcs.Count, $"{_storyScene.CharacterObstacles.Count}");
+            TourCheck("STORY2 placeholder status matches asset resolution", npcs.All(n => n.IsPlaceholder == !n.Resolution.IsGenuine));
+            TourCheck("STORY2 spawn is not blocked by an NPC", !_storyScene.OverlapsCharacter(_storyPlayer.Position, CapsuleControllerMath.Radius, out string blocker), blocker);
+            tour.Npc2StartTimes = npcs.Select(n => n.AnimationTime).ToArray();
+            if (_storyPreview != null)
+            {
+                IReadOnlyList<OnFootCharacter> pv = _storyPreview.Instances;
+                TourCheck("STORY2 DEV preview: skinned instances share one asset", pv.Count == 2 && ReferenceEquals(pv[0].Asset, pv[1].Asset) && pv.All(p => p.IsGraphicsLoaded && p.Renderer != null));
+                TourCheck("STORY2 DEV preview: instances run different clips", _storyPreview.ClipCount < 2 || pv[0].Animation!.State != pv[1].Animation!.State, $"{_storyPreview.CurrentClipName} / {_storyPreview.SecondClipName}");
+                TourCheck("STORY2 DEV preview: character height is human scale", _storyPreview.Asset.LocalBounds.Radius is > 0.8f and < 3.5f, $"bounds radius {_storyPreview.Asset.LocalBounds.Radius:0.00}");
+            }
         }
 
         private void TourLog(string line)
@@ -505,6 +692,8 @@ namespace Roguelancer {
             CharacterCamera camera = _storyCamera!;
             dt = 1.0f / 60.0f; // deterministic stepping
             scene.Update(dt);
+            _storyPopulation.Update(dt);
+            _storyPreview?.Update(dt);
             tour.Frames++;
 
             switch (tour.Phase)
@@ -515,9 +704,18 @@ namespace Roguelancer {
                 {
                     tour.Caption = "Exit and re-entry check";
                     Vector3 before = player.Position;
+                    float[] advanced = _storyPopulation.Characters.Select(n => n.AnimationTime).ToArray();
+                    bool independent = advanced.Length == tour.Npc2StartTimes.Length && advanced.Length > 1
+                        && advanced.Zip(tour.Npc2StartTimes, (a, b) => a - b).All(d => d > 0.5f)
+                        && advanced.Distinct().Count() == advanced.Length;
+                    TourCheck("STORY2 NPC animation clocks advanced independently during the walk", independent, $"{advanced.Distinct().Count()} distinct clocks over {advanced.Length} npcs");
+                    int populateBefore = _storyPopulation.PopulateCount;
+                    int countBefore = _storyPopulation.Characters.Count;
                     ExitStoryMode();
                     bool flightRestored = !_storyMode;
+                    TourCheck("STORY2 exit clears the NPC population and its collision", _storyPopulation.Characters.Count == 0 && scene.CharacterObstacles.Count == 0);
                     EnterStoryMode(new KeyboardState(), "tour re-entry");
+                    TourCheck("STORY2 re-entry repopulates without duplication", _storyPopulation.Characters.Count == countBefore && _storyPopulation.PopulateCount == populateBefore + 1 && scene.CharacterObstacles.Count == countBefore, $"{countBefore} -> {_storyPopulation.Characters.Count}");
                     TourCheck("Facility exits to spaceflight cleanly", flightRestored);
                     TourCheck("Re-entry respawns Adam in cell A-3", scene.AreaAt(player.Position)?.Id == DetentionFacilityScene.AdamCellAreaId, $"{FormatVector(before)} -> {FormatVector(player.Position)}");
                     TourCheck("Re-entry resets Adam's cell door to closed", scene.GetDoorController(DetentionFacilityScene.AdamCellDoorId).State == StationDoorState.Closed);
@@ -656,9 +854,10 @@ namespace Roguelancer {
                     scene.OpenAllDoorsImmediately();
                 }
                 player.Teleport(shot.Position, shot.Yaw);
+                _storyShowNpcDiagnostics = tour.DiagnosticShots.Contains(shot.Id);
                 camera.FirstPerson = !shot.ThirdPerson;
                 camera.SetOrientation(shot.Yaw, shot.Pitch);
-                tour.Caption = $"STORY1 runtime evidence {shot.Id}: {shot.Caption}";
+                tour.Caption = shot.Id.StartsWith("s2_", StringComparison.Ordinal) ? $"STORY2 runtime evidence {shot.Id}: {shot.Caption}" : $"STORY1 runtime evidence {shot.Id}: {shot.Caption}";
                 _storyMessage = string.Empty;
                 _storyMessageRemaining = 0.0f;
             }
@@ -698,7 +897,7 @@ namespace Roguelancer {
         {
             TourLog($"RESULT: {tour.Passed} passed, {tour.Failed} failed");
             StringBuilder report = new();
-            report.AppendLine("# STORY1 detention facility runtime tour");
+            report.AppendLine("# STORY1 + STORY2 detention facility runtime tour");
             report.AppendLine();
             report.AppendLine($"Generated by `--story-detention-tour` at {DateTime.Now:yyyy-MM-dd HH:mm:ss}. Renderer: MonoGame {GraphicsDevice.Adapter.Description}, back buffer {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}.");
             report.AppendLine();

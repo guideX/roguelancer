@@ -2008,6 +2008,12 @@ namespace Roguelancer {
                 Environment.Exit(result.Failed == 0 ? 0 : 1);
             }
 
+            if (_storyOptions.RunStory2Smoke)
+            {
+                var result = RunStory2CharacterSmokeTest();
+                Environment.Exit(result.Failed == 0 ? 0 : 1);
+            }
+
             // STORY1 development entry (--story-detention). Default startup is unchanged.
             InitializeStoryDevelopmentEntry();
         }
@@ -2070,6 +2076,7 @@ namespace Roguelancer {
             RunAllSmokeSuite("phase 87 discoverable derelict salvage smoke", RunPhase87SmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("phase 88 multi-system derelict exploration smoke", RunPhase88SmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("story 1 detention facility smoke", RunStory1DetentionSmokeTest, ref suitesPassed, ref suitesFailed);
+            RunAllSmokeSuite("story 2 character population smoke", RunStory2CharacterSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction distress response smoke", RunFactionDistressResponseSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction combat escalation smoke", RunFactionCombatEscalationSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction combat disengagement smoke", RunFactionCombatDisengagementSmokeTest, ref suitesPassed, ref suitesFailed);

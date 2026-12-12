@@ -1,0 +1,129 @@
+#nullable enable
+using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Roguelancer;
+
+/// <summary>
+/// One on-foot NPC: stable identity, role, faction, transform and its own
+/// presentation state. It contains no input, camera or controller code.
+///
+/// Genuine presentation reuses the station character stack unchanged: a
+/// shared immutable <see cref="CharacterAsset"/> plus a per-instance
+/// <see cref="CharacterAnimationController"/> and <see cref="CharacterRenderer"/>
+/// (the same pairing <see cref="StationNpc"/> and <see cref="PlayerCharacter"/>
+/// use). Placeholder presentation is a labelled development stand-in with a
+/// small procedural idle (breathing and a slow look-around) so instances are
+/// visibly independent; it is not a skeleton or animation system.
+/// </summary>
+public sealed class OnFootCharacter : IDisposable
+{
+    public const float CollisionRadius = 0.32f;
+    public const float Height = 1.8f;
+
+    private readonly CharacterAnimationController? _animation;
+    private readonly CharacterRenderer? _renderer;
+    private readonly float _idlePhase;
+    private float _placeholderTime;
+
+    public OnFootCharacter(StoryNpcPlacement placement, StoryCharacterResolution resolution, CharacterAsset? asset, Effect? skinningEffect = null)
+    {
+        Placement = placement ?? throw new ArgumentNullException(nameof(placement));
+        Resolution = resolution ?? throw new ArgumentNullException(nameof(resolution));
+        if (resolution.IsGenuine && asset == null) throw new ArgumentException("A genuine resolution requires its shared asset.", nameof(asset));
+        Asset = resolution.IsGenuine ? asset : null;
+        _idlePhase = placement.IdleOffsetSeconds;
+        if (Asset != null)
+        {
+            _animation = new CharacterAnimationController(Asset.Model, Asset.Animations);
+            _renderer = new CharacterRenderer(Asset);
+            _renderer.SetGpuSkinningEffect(skinningEffect);
+        }
+        Reset();
+    }
+
+    public StoryNpcPlacement Placement { get; }
+    public StoryCharacterResolution Resolution { get; }
+    public CharacterAsset? Asset { get; }
+    public string Id => Placement.NpcId;
+    public StoryNpcRole Role => Placement.Role;
+    public string FactionId => Placement.FactionId;
+    public string DefinitionId => Placement.DefinitionId;
+    public Vector3 Position => Placement.Position;
+    public float YawDegrees => Placement.YawDegrees;
+    public bool IsPlaceholder => Asset == null;
+    public bool IsGraphicsLoaded { get; private set; }
+    public CharacterAnimationController? Animation => _animation;
+    public CharacterRenderer? Renderer => _renderer;
+    public string PlaceholderLook => Resolution.Definition.PlaceholderLook;
+
+    /// <summary>Current animation label for diagnostics.</summary>
+    public string AnimationLabel => _animation != null
+        ? $"{_animation.State} {_animation.Time:0.00}s"
+        : $"placeholder-idle {_placeholderTime:0.00}s";
+
+    /// <summary>Per-instance animation clock (skeletal clip time, or the placeholder idle clock).</summary>
+    public float AnimationTime => _animation?.Time ?? _placeholderTime;
+
+    public void Reset()
+    {
+        _animation?.Reset(_idlePhase);
+        _placeholderTime = _idlePhase;
+    }
+
+    public void Update(float deltaSeconds)
+    {
+        if (_animation != null) _animation.Update(deltaSeconds);
+        else _placeholderTime += deltaSeconds;
+    }
+
+    public void LoadGraphics(GraphicsDevice graphicsDevice)
+    {
+        if (IsGraphicsLoaded) return;
+        _renderer?.LoadGraphics(graphicsDevice);
+        if (_renderer != null && _animation != null) _renderer.UpdatePose(_animation.EvaluateLocalPose(stripJumpRootVertical: false));
+        IsGraphicsLoaded = true;
+    }
+
+    public void UpdatePose()
+    {
+        if (_renderer != null && _animation != null) _renderer.UpdatePose(_animation.EvaluateLocalPose(stripJumpRootVertical: false));
+    }
+
+    /// <summary>World transform. Genuine models apply their asset's render yaw correction.</summary>
+    public Matrix WorldMatrix
+    {
+        get
+        {
+            float correction = Asset?.ModelConfiguration.RenderYawCorrectionDegrees ?? 0.0f;
+            return Matrix.CreateRotationY(MathHelper.ToRadians(YawDegrees + correction)) * Matrix.CreateTranslation(Position);
+        }
+    }
+
+    /// <summary>
+    /// Placeholder world transform with the procedural idle applied: a 1 %
+    /// breathing scale and, for watchful roles, a slow head-and-shoulders
+    /// look-around of a few degrees. Feet stay on the floor (scale is about
+    /// the origin at floor level).
+    /// </summary>
+    public Matrix PlaceholderWorldMatrix
+    {
+        get
+        {
+            float t = _placeholderTime;
+            float breathe = 1.0f + 0.012f * MathF.Sin(t * 2.1f);
+            float lookAmplitude = Role is StoryNpcRole.SecurityGuard or StoryNpcRole.ArmoredResponse ? 14.0f : 5.0f;
+            float look = lookAmplitude * MathF.Sin(t * 0.37f) * MathF.Max(0.0f, MathF.Sin(t * 0.11f + 0.6f));
+            return Matrix.CreateScale(1.0f, breathe, 1.0f)
+                * Matrix.CreateRotationY(MathHelper.ToRadians(YawDegrees + look))
+                * Matrix.CreateTranslation(Position);
+        }
+    }
+
+    public void Dispose()
+    {
+        _renderer?.Dispose();
+        IsGraphicsLoaded = false;
+    }
+}

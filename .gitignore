@@ -5,3 +5,8 @@
 /Documentation
 /RoguelancerServer/bin
 /RoguelancerServer/obj
+
+# Rigged character GLBs (Prototype Adam, STORY2 story characters) are local assets: Mixamo-derived
+# characters/animations are used by the game but not redistributed through this repository.
+# Layout and restore/convert procedure: docs/story/STORY2_CHARACTER_ASSET_INVENTORY.md
+/Content/Characters/

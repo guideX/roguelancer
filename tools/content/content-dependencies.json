@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "description": "Content sources present in the owner's working checkout but deliberately not committed to git (STORY2 reproducibility audit). Required entries are needed by Content/Content.mgcb; optional entries are unreferenced by the content build and the code. Restore with tools/content/Restore-ContentDependencies.ps1; verify with --story2-smoke.",
+  "defaultSource": "D:\\dev\\roguelancer",
+  "files": [
+    {
+      "path": "Content/Textures/stone4.png",
+      "bytes": 6937087,
+      "sha256": "42AE0D0E9075CCB4365B5EDF42D9B0BFF5AF6C31A74906BCFDB16CC61D4FDCB9",
+      "required": true,
+      "mgcbEntry": "TEXTURES/stone4.png",
+      "provenance": "Owner-supplied planet surface texture (1920x1440 RGBA PNG), sibling of the committed stone/stone2/stone3/stone5-8.png set; original download source not recorded in the repository.",
+      "licence": "Unknown - not established from repository or file metadata.",
+      "treatment": "External: kept out of git until the owner confirms its source/licence (its committed siblings are the owner's existing decision, not evidence for this file). Restore from the owner's main checkout."
+    },
+    {
+      "path": "Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Normal.png",
+      "bytes": 72139271,
+      "sha256": "49603F0C1FE8C0955E073CD4EC6E198C8E0BED1A08BBCDD14B06764226F25B8E",
+      "required": true,
+      "mgcbEntry": "STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Normal.png",
+      "provenance": "Normal map of the 'p_887_spaceStation' station model; the model and its other four PBR maps are committed. Store/author not recorded.",
+      "licence": "Unknown - same unrecorded source as the committed p_887 model.",
+      "treatment": "External: 72 MB exceeds GitHub's 50 MB warning size and the repository has no Git LFS configuration (.gitattributes absent). Candidate for Git LFS or a down-sampled 4K copy once the owner chooses; restore from the owner's main checkout."
+    },
+    {
+      "path": "Content/STATIONS/spaceStation/source/textures/MergedBake_Bake1_PBR_Normal.png",
+      "bytes": 72139271,
+      "sha256": "49603F0C1FE8C0955E073CD4EC6E198C8E0BED1A08BBCDD14B06764226F25B8E",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Byte-identical duplicate of the required spaceStation/textures normal map, kept beside the source FBX.",
+      "licence": "Unknown (as above).",
+      "treatment": "Optional: not referenced by Content.mgcb or code; the FBX entry builds without it. Restore with -IncludeOptional."
+    },
+    {
+      "path": "Content/STATIONS/STATION2/textures/station_1_albedo.jpeg",
+      "bytes": 6120037,
+      "sha256": "0A8E52A44F7851D462186B20F61BB3F9FD5EEBA564374CE761E336DC0C7DAB25",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Extracted from the committed Content/STATIONS/STATION2/source/p_79_spaceStation_sf.zip (station_1_albedo.jpg, byte-identical).",
+      "licence": "Same as the committed zip (source not recorded).",
+      "treatment": "Optional and recoverable from committed content: the restore script extracts it from the zip. STATION2 is not in Content.mgcb."
+    },
+    {
+      "path": "Content/STATIONS/STATION2/textures/station_1_metallic.jpeg",
+      "bytes": 7792257,
+      "sha256": "5932A67939C2119939670FAFCCA2DFB189C9BF112160D78167F5FC2D3131D982",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Extracted from the committed p_79_spaceStation_sf.zip (station_1_metallic.jpg, byte-identical).",
+      "licence": "Same as the committed zip (source not recorded).",
+      "treatment": "Optional and recoverable from committed content (zip extraction)."
+    },
+    {
+      "path": "Content/STATIONS/STATION2/textures/station_1_roughness.jpeg",
+      "bytes": 7171547,
+      "sha256": "E5B2A207660811CCF126EBF5E02334DBEAA9C12E69803DBEDDB9753D60048540",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Extracted from the committed p_79_spaceStation_sf.zip (station_1_roughness.jpg, byte-identical).",
+      "licence": "Same as the committed zip (source not recorded).",
+      "treatment": "Optional and recoverable from committed content (zip extraction)."
+    },
+    {
+      "path": "Content/STATIONS/STATION2/textures/station_1_normal.png",
+      "bytes": 21684808,
+      "sha256": "D994E184FADA208408E7C0A21FE8F06223784432C8BCA680E050BA459F46BA0A",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Re-encoded copy of station_1_normal.png from the committed p_79_spaceStation_sf.zip (zip copy is 21,716,593 bytes, different hash).",
+      "licence": "Same as the committed zip (source not recorded).",
+      "treatment": "Optional: unreferenced. The zip supplies an equivalent (not byte-identical) normal map."
+    },
+    {
+      "path": "Content/Textures/cloud1.png",
+      "bytes": 13843266,
+      "sha256": "BCD235F9160F3DEB8862AA902065370A248FC91A77E39DD198214F670BAF29F0",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Owner-supplied cloud layer texture; source not recorded. cloud4.png from the same set is committed.",
+      "licence": "Unknown.",
+      "treatment": "Optional: not referenced by Content.mgcb or any code."
+    },
+    {
+      "path": "Content/Textures/cloud2.png",
+      "bytes": 16338532,
+      "sha256": "21AF840357B52CF615B109F63E5B0F36CADE06EE8BCBCBAB63C5A9452AE8483D",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Owner-supplied cloud layer texture; source not recorded.",
+      "licence": "Unknown.",
+      "treatment": "Optional: not referenced by Content.mgcb or any code."
+    },
+    {
+      "path": "Content/Textures/cloud3.png",
+      "bytes": 23661548,
+      "sha256": "2478B44DCB1CD6D432B7135747DFE6056E65DB02B499AA33B73F190EC4D8671E",
+      "required": false,
+      "mgcbEntry": null,
+      "provenance": "Owner-supplied cloud layer texture; source not recorded.",
+      "licence": "Unknown.",
+      "treatment": "Optional: not referenced by Content.mgcb or any code."
+    }
+  ]
+}

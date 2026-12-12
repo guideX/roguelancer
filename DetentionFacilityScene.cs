@@ -16,6 +16,9 @@ public sealed record DetentionArea(string Id, string DisplayName, float MinX, fl
 }
 
 /// <summary>Future NPC placement. STORY1 records positions only; no behaviour is attached.</summary>
+/// <summary>A standing character's collision footprint (STORY2 NPCs); a vertical capsule on the floor.</summary>
+public readonly record struct CharacterObstacle(string Id, Vector3 Position, float Radius, float Height);
+
 public sealed record DetentionNpcMarker(string Id, string Role, Vector3 Position, float YawDegrees, string Notes);
 
 /// <summary>World-space sign text drawn by the HUD pass when visible.</summary>
@@ -91,6 +94,8 @@ public sealed class DetentionFacilityScene : IInteriorEnvironment, IDisposable
     private BasicEffect? _placeholderEffect;
     private VertexPositionColor[]? _placeholderVertices;
     private short[]? _placeholderIndices;
+    private readonly Dictionary<string, (VertexPositionColor[] Vertices, short[] Indices)> _characterPlaceholders = new(StringComparer.Ordinal);
+    private CharacterObstacle[] _characterObstacles = Array.Empty<CharacterObstacle>();
 
     public DetentionFacilityScene()
     {
@@ -143,7 +148,68 @@ public sealed class DetentionFacilityScene : IInteriorEnvironment, IDisposable
     // ------------------------------------------------------------------
 
     public Vector3 ResolveMovement(Vector3 current, Vector3 desired, float capsuleHeight, bool grounded, Vector3 groundNormal, out Vector3 wallNormal)
-        => _geometry.ResolveMovement(current, desired, capsuleHeight, grounded, groundNormal, out wallNormal);
+    {
+        Vector3 resolved = _geometry.ResolveMovement(current, desired, capsuleHeight, grounded, groundNormal, out wallNormal);
+        if (_characterObstacles.Length == 0) return resolved;
+
+        // STORY2: standing NPCs block the player like solid pillars. Axes are
+        // resolved separately (same rule as the AABB resolver) so the player
+        // slides around a character instead of sticking to it. A move that
+        // starts overlapping a character is never blocked from leaving it.
+        Vector3 result = current;
+        Vector3 xCandidate = new(resolved.X, resolved.Y, current.Z);
+        if (!BlockedByCharacter(current, xCandidate, capsuleHeight, ref wallNormal)) result.X = resolved.X;
+        Vector3 zCandidate = new(result.X, resolved.Y, resolved.Z);
+        if (!BlockedByCharacter(new Vector3(result.X, current.Y, current.Z), zCandidate, capsuleHeight, ref wallNormal)) result.Z = resolved.Z;
+        result.Y = resolved.Y;
+        return result;
+    }
+
+    /// <summary>Collision footprints of the current NPC population (empty when the facility is unpopulated).</summary>
+    public IReadOnlyList<CharacterObstacle> CharacterObstacles => _characterObstacles;
+
+    /// <summary>Replaces the NPC collision footprints. Called by <see cref="DetentionPopulation"/>.</summary>
+    public void SetCharacterObstacles(IEnumerable<CharacterObstacle> obstacles) => _characterObstacles = obstacles.ToArray();
+
+    /// <summary>True when a standing capsule at <paramref name="position"/> overlaps an NPC footprint.</summary>
+    public bool OverlapsCharacter(Vector3 position, float radius, out string npcId)
+    {
+        foreach (CharacterObstacle obstacle in _characterObstacles)
+        {
+            float reach = radius + obstacle.Radius;
+            if (Vector2.DistanceSquared(new Vector2(position.X, position.Z), new Vector2(obstacle.Position.X, obstacle.Position.Z)) < reach * reach)
+            {
+                npcId = obstacle.Id;
+                return true;
+            }
+        }
+        npcId = string.Empty;
+        return false;
+    }
+
+    private bool BlockedByCharacter(Vector3 from, Vector3 to, float capsuleHeight, ref Vector3 wallNormal)
+    {
+        float radius = CapsuleControllerMath.Radius;
+        foreach (CharacterObstacle obstacle in _characterObstacles)
+        {
+            if (to.Y >= obstacle.Position.Y + obstacle.Height || to.Y + capsuleHeight <= obstacle.Position.Y) continue;
+            Vector2 c = new(obstacle.Position.X, obstacle.Position.Z);
+            float reach = radius + obstacle.Radius;
+            float before = Vector2.Distance(new Vector2(from.X, from.Z), c);
+            float after = Vector2.Distance(new Vector2(to.X, to.Z), c);
+            if (after < reach && after < before)
+            {
+                Vector2 away = new Vector2(to.X, to.Z) - c;
+                if (away.LengthSquared() > 0.00001f)
+                {
+                    away.Normalize();
+                    wallNormal = new Vector3(away.X, 0.0f, away.Y);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
 
     public StationGroundHit GetGround(Vector3 position)
     {
@@ -297,6 +363,7 @@ public sealed class DetentionFacilityScene : IInteriorEnvironment, IDisposable
         IReadOnlyList<string> report = _geometry.LoadGraphics(content, graphicsDevice, procedural);
         _placeholderEffect = new BasicEffect(graphicsDevice) { VertexColorEnabled = true, LightingEnabled = false, TextureEnabled = false };
         BuildPlaceholderBody();
+        BuildCharacterPlaceholders();
         return report;
     }
 
@@ -318,6 +385,31 @@ public sealed class DetentionFacilityScene : IInteriorEnvironment, IDisposable
         _placeholderEffect.CurrentTechnique.Passes[0].Apply();
         _graphicsDevice.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, _placeholderVertices, 0, _placeholderVertices.Length, _placeholderIndices, 0, _placeholderIndices.Length / 3);
     }
+
+    /// <summary>
+    /// Draws a TEMPORARY role placeholder body for an NPC whose genuine model
+    /// is missing (STORY2). Each look is a distinct, clearly artificial
+    /// mannequin in the role's uniform colours; see <see cref="BuildCharacterPlaceholders"/>.
+    /// </summary>
+    public void DrawCharacterPlaceholder(string look, Matrix world, Matrix view, Matrix projection)
+    {
+        if (_graphicsDevice == null || _placeholderEffect == null) return;
+        if (!_characterPlaceholders.TryGetValue(look, out var mesh) && !_characterPlaceholders.TryGetValue("prisoner-a", out mesh)) return;
+        _placeholderEffect.World = world;
+        _placeholderEffect.View = view;
+        _placeholderEffect.Projection = projection;
+        _graphicsDevice.BlendState = BlendState.Opaque;
+        _graphicsDevice.DepthStencilState = DepthStencilState.Default;
+        _graphicsDevice.RasterizerState = RasterizerState.CullNone;
+        _placeholderEffect.CurrentTechnique.Passes[0].Apply();
+        _graphicsDevice.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, mesh.Vertices, 0, mesh.Vertices.Length, mesh.Indices, 0, mesh.Indices.Length / 3);
+    }
+
+    /// <summary>Placeholder look keys available to <see cref="DrawCharacterPlaceholder"/>.</summary>
+    public static IReadOnlyList<string> CharacterPlaceholderLooks { get; } = new[]
+    {
+        "prisoner-adam", "guard", "armored", "officer", "maintenance", "medical", "prisoner-a", "prisoner-b",
+    };
 
     /// <summary>Draws development NPC markers as coloured posts (toggle in the facility with F6).</summary>
     public void DrawNpcMarkers(Matrix view, Matrix projection)
@@ -1000,6 +1092,84 @@ public sealed class DetentionFacilityScene : IInteriorEnvironment, IDisposable
     }
 
     // ---------------------------- placeholder body ----------------------------
+
+    /// <summary>
+    /// Role placeholder bodies: the same box mannequin as Adam's placeholder,
+    /// recoloured per role, with a few role cues (guard cap and belt, armour
+    /// plates and visor, officer's white cap, technician's tool belt, medic's
+    /// white coat with a red cross, prisoner jumpsuits in two shades). These
+    /// are development stand-ins until genuine character models exist.
+    /// </summary>
+    private void BuildCharacterPlaceholders()
+    {
+        _characterPlaceholders.Clear();
+        Color skinA = new(200, 160, 130);
+        Color skinB = new(150, 108, 80);
+        Color boots = new(36, 36, 40);
+        foreach (string look in CharacterPlaceholderLooks)
+        {
+            List<VertexPositionColor> v = new();
+            List<short> i = new();
+            (Color suit, Color trousers, Color skin) = look switch
+            {
+                "guard" => (new Color(38, 62, 112), new Color(28, 40, 70), skinA),
+                "armored" => (new Color(70, 78, 92), new Color(52, 58, 70), skinA),
+                "officer" => (new Color(24, 34, 66), new Color(24, 34, 66), skinB),
+                "maintenance" => (new Color(196, 160, 52), new Color(110, 96, 60), skinB),
+                "medical" => (new Color(225, 230, 235), new Color(120, 150, 170), skinA),
+                "prisoner-b" => (new Color(200, 82, 30), new Color(200, 82, 30), skinB),
+                _ => (new Color(225, 110, 35), new Color(225, 110, 35), skinA),
+            };
+            float bulk = look == "armored" ? 1.18f : 1.0f;
+            AddColorBox(v, i, new Vector3(-0.11f * bulk, 0.45f, 0), new Vector3(0.16f * bulk, 0.9f, 0.18f * bulk), trousers);
+            AddColorBox(v, i, new Vector3(0.11f * bulk, 0.45f, 0), new Vector3(0.16f * bulk, 0.9f, 0.18f * bulk), trousers);
+            AddColorBox(v, i, new Vector3(-0.11f * bulk, 0.05f, 0.04f), new Vector3(0.17f * bulk, 0.1f, 0.28f), boots);
+            AddColorBox(v, i, new Vector3(0.11f * bulk, 0.05f, 0.04f), new Vector3(0.17f * bulk, 0.1f, 0.28f), boots);
+            AddColorBox(v, i, new Vector3(0, 1.2f, 0), new Vector3(0.46f * bulk, 0.62f, 0.24f * bulk), suit);
+            AddColorBox(v, i, new Vector3(-0.3f * bulk, 1.15f, 0), new Vector3(0.12f * bulk, 0.6f, 0.13f * bulk), suit);
+            AddColorBox(v, i, new Vector3(0.3f * bulk, 1.15f, 0), new Vector3(0.12f * bulk, 0.6f, 0.13f * bulk), suit);
+            AddColorBox(v, i, new Vector3(-0.3f * bulk, 0.8f, 0), new Vector3(0.1f, 0.1f, 0.11f), skin);
+            AddColorBox(v, i, new Vector3(0.3f * bulk, 0.8f, 0), new Vector3(0.1f, 0.1f, 0.11f), skin);
+            AddColorBox(v, i, new Vector3(0, 1.64f, 0.01f), new Vector3(0.22f, 0.26f, 0.24f), skin);
+            AddColorBox(v, i, new Vector3(0, 1.66f, 0.13f), new Vector3(0.14f, 0.05f, 0.02f), boots); // facing cue (eyes)
+            switch (look)
+            {
+                case "guard":
+                    AddColorBox(v, i, new Vector3(0, 1.79f, 0.02f), new Vector3(0.25f, 0.07f, 0.28f), new Color(20, 30, 56));      // cap
+                    AddColorBox(v, i, new Vector3(0, 1.76f, 0.17f), new Vector3(0.22f, 0.02f, 0.08f), new Color(20, 30, 56));      // peak
+                    AddColorBox(v, i, new Vector3(0, 0.93f, 0), new Vector3(0.48f, 0.07f, 0.26f), new Color(20, 20, 22));          // duty belt
+                    AddColorBox(v, i, new Vector3(0.2f, 1.36f, 0.125f), new Vector3(0.08f, 0.06f, 0.01f), new Color(220, 190, 80)); // badge
+                    break;
+                case "armored":
+                    AddColorBox(v, i, new Vector3(0, 1.24f, 0.03f), new Vector3(0.58f, 0.5f, 0.32f), new Color(44, 50, 60));       // chest plate
+                    AddColorBox(v, i, new Vector3(0, 1.68f, 0.0f), new Vector3(0.28f, 0.32f, 0.3f), new Color(44, 50, 60));        // helmet
+                    AddColorBox(v, i, new Vector3(0, 1.66f, 0.155f), new Vector3(0.22f, 0.08f, 0.02f), new Color(90, 170, 220));   // visor
+                    AddColorBox(v, i, new Vector3(-0.37f, 1.42f, 0), new Vector3(0.16f, 0.12f, 0.22f), new Color(44, 50, 60));     // pauldrons
+                    AddColorBox(v, i, new Vector3(0.37f, 1.42f, 0), new Vector3(0.16f, 0.12f, 0.22f), new Color(44, 50, 60));
+                    break;
+                case "officer":
+                    AddColorBox(v, i, new Vector3(0, 1.8f, 0.02f), new Vector3(0.27f, 0.08f, 0.29f), new Color(235, 235, 240));    // white cap
+                    AddColorBox(v, i, new Vector3(0, 1.77f, 0.18f), new Vector3(0.22f, 0.02f, 0.08f), new Color(15, 15, 18));
+                    AddColorBox(v, i, new Vector3(-0.3f, 1.43f, 0), new Vector3(0.13f, 0.03f, 0.14f), new Color(220, 190, 80));    // epaulettes
+                    AddColorBox(v, i, new Vector3(0.3f, 1.43f, 0), new Vector3(0.13f, 0.03f, 0.14f), new Color(220, 190, 80));
+                    break;
+                case "maintenance":
+                    AddColorBox(v, i, new Vector3(0, 0.95f, 0), new Vector3(0.5f, 0.09f, 0.27f), new Color(70, 50, 30));           // tool belt
+                    AddColorBox(v, i, new Vector3(0.2f, 0.85f, 0.1f), new Vector3(0.08f, 0.14f, 0.08f), new Color(160, 40, 30));
+                    AddColorBox(v, i, new Vector3(0, 1.77f, 0.01f), new Vector3(0.24f, 0.06f, 0.26f), new Color(230, 200, 40));    // hard hat
+                    break;
+                case "medical":
+                    AddColorBox(v, i, new Vector3(0, 0.95f, 0), new Vector3(0.48f, 0.28f, 0.26f), new Color(225, 230, 235));       // coat skirt
+                    AddColorBox(v, i, new Vector3(0, 1.3f, 0.125f), new Vector3(0.12f, 0.035f, 0.01f), new Color(200, 30, 30));    // red cross
+                    AddColorBox(v, i, new Vector3(0, 1.3f, 0.125f), new Vector3(0.035f, 0.12f, 0.01f), new Color(200, 30, 30));
+                    break;
+                default: // prisoners: stencilled number patch on the chest
+                    AddColorBox(v, i, new Vector3(-0.12f, 1.33f, 0.125f), new Vector3(0.14f, 0.08f, 0.01f), new Color(235, 235, 235));
+                    break;
+            }
+            _characterPlaceholders[look] = (v.ToArray(), i.ToArray());
+        }
+    }
 
     private void BuildPlaceholderBody()
     {

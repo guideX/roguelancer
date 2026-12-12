@@ -4,13 +4,38 @@ Branch: `STORY_MODE` · Phase marker: `.phase-story` (separate from the main gam
 
 ## Campaign outline (owner intent)
 
-1. **Captivity.** Adam wakes in cell A-3 of Liberty Navy Detention Facility LNDF-04. The cell is his first dwelling.
-2. **Prison life.** He meets prisoners and guards, gathers possessions, trades, does favours, and learns the facility.
-3. **Escape.** He finds a route out of the detention area: the maintenance vent, a bribed guard, or the security checkpoint.
-4. **Hangar.** He reaches Hangar 2 and steals a craft.
-5. **Flight.** He flees Liberty security in space as a fugitive.
-6. **Buffalo Base.** He reaches the Liberty Rogues.
-7. **Open world.** The campaign hands off to Roguelancer's existing open-world play.
+1. **Captivity.** Adam, a captured criminal in Liberty Navy custody, wakes in cell A-3 of Liberty Navy Detention Facility LNDF-04. The cell is his first personal dwelling.
+2. **Prison life.** He lives in the facility, builds relationships with prisoners and guards, gathers possessions, trades and does favours.
+3. **Escape.** He breaks out by one or more approaches (see the decisions below).
+4. **Hangar.** He steals an inferior civilian craft and launches.
+5. **Flight.** He flees Liberty security in space as a fugitive. If he is captured, he returns to the same prison.
+6. **Buffalo Base.** He reaches the Liberty Rogues and earns standing with them.
+7. **His own ship.** He recovers his impounded pirate transport.
+8. **Open world.** The campaign hands off to Roguelancer's existing open-world play.
+
+## Owner campaign decisions (recorded in STORY2; preserve them)
+
+* **First dwelling.** Adam's prison cell is his first personal dwelling. The facility will eventually support prison life, relationships, possessions, trading, combat and escape attempts.
+* **Multiple escape approaches.** The escape must support any of these, or a combination of them:
+  * cooperation with other prisoners;
+  * trading possessions or doing favours;
+  * dialogue-based solutions;
+  * stealth;
+  * physical combat.
+* **Reusable character combat.**
+  * The owner will acquire punch, kick and other combat animations. Adam must be able to fight his way out, and Liberty Navy personnel must be able to fight, subdue and arrest him.
+  * Character combat is a **reusable Roguelancer system**, not prison-specific code.
+  * STORY2's per-instance controllers and the clip compatibility check are the base for it.
+* **Escape craft.** Adam first escapes in an **inferior civilian spacecraft**: a light civilian fighter, a small personal transport, or another low-capability civilian ship. It is **not** his original ship, and the model is still to be chosen.
+* **Adam's original ship.**
+  * Adam owned a **pirate transport**, which the Liberty Navy impounded when he was captured.
+  * Recovering it is a later story mission, after the escape and the arrival at Buffalo Base.
+  * It should be a substantial step up in criminal logistics, cargo capacity and piracy capability.
+  * **Do not substitute a dedicated heavy fighter for it without owner approval.**
+* **Recapture.**
+  * A failed escape, whether by defeat inside the facility or capture during the spacecraft escape, can return Adam to the **same** detention facility. The prison is not a disposable tutorial map.
+  * Later phases must separate **persistent** prison and campaign state (possessions, relationships, dwelling, campaign progress) from **temporary** escape-attempt state (alarm level, stolen keys, the current attempt's position).
+  * Fatal defeat versus non-lethal capture is a later design decision.
 
 ## Principle: Story Mode sets initial conditions, it does not fork the game
 
@@ -27,7 +52,7 @@ Story Mode must not grow a second simulation. Every campaign beat should be expr
 | On-foot movement, collision, camera | `PlayerCharacter`, `CharacterCamera`, `IInteriorEnvironment` (new in STORY1) | STORY1 made the controller and camera interior-agnostic. `StationTestScene` and `DetentionFacilityScene` both implement the interface |
 | Interior geometry | `InteriorGeometry` (STORY1), `StationTestScene` | **Gap:** the station bay still has its own copy of the box/collider code. Migrating it onto `InteriorGeometry` is a contained refactor for a later phase; it was not done in STORY1 to avoid regressing the station bay while its character assets are missing |
 | Doors and interactions | `StationDoorController`, `StationInteraction`, `StationInteractionResolver` | Reused unchanged. Locks are a scene-level policy (`DetentionDoor.Restricted`) |
-| NPCs on foot | `StationNpc`, `CharacterAsset`/`CharacterAssetCache`, `CharacterRenderer` (GPU skinning) | The STORY1 markers (`DetentionNpcMarker`) carry ids, roles and poses ready for `StationNpc` instances once models exist |
+| NPCs on foot | `CharacterAsset`/`CharacterAssetCache`, `CharacterAnimationController`, `CharacterRenderer` (GPU skinning); STORY2 `StoryCharacterCatalog`, `OnFootCharacter`, `DetentionPopulation` | STORY2 populates all 16 STORY1 markers plus 7 prisoners (23 NPCs) with stable ids, roles and story factions. Shared immutable assets, per-instance animation. Genuine models are picked up from `Content/Characters/` automatically |
 | Dialogue | `StationDialogue`, `StationBarSocial` roles | Single-line dialogue only. **Gap:** branching dialogue trees and conditions |
 | Missions and objectives | `MissionManager`, `Mission`, `MissionGuidanceHUD`, `MissionWaypointSystem` | Space-oriented today. **Gap:** on-foot objective types (talk to, take item, reach area id) keyed to the stable area ids STORY1 defines |
 | Inventory | `CargoHold` (ship), `CombatConsumableInventory` | **Gap:** no personal (on-foot) inventory. Prison possessions need a small personal inventory persisted in `SaveGameData` |
@@ -53,11 +78,21 @@ StoryCampaign (data: campaign id, ordered chapters, checkpoints)
 
 ## Phase plan
 
+This is the current development direction (owner's STORY2 brief), not a prohibition against later refinement.
+
 | Phase | Scope | Status |
 |---|---|---|
-| STORY1 | Detention facility environment, Adam's cell and spawn, development entry, stable ids, future NPC markers, runtime tour | This phase (see `STORY1_DETENTION_FACILITY.md`) |
-| **STORY2 (proposed)** | Prison life foundation: restore or replace the Adam character model; render placeholder prisoners and guards at the STORY1 markers through `StationNpc`; personal inventory MVP (locker storage) persisted in a new `StoryProgress` save block; first on-foot objective type (reach area / talk to NPC); one scripted guard and two prisoner single-line dialogues; New Story entry behind a development flag | Proposed |
-| STORY3 | Trading and favours between prisoners; guard bribery reusing `FactionBribeService` patterns; schedules (meal, lights-out) | — |
-| STORY4 | Escape routes (maintenance vent, checkpoint), detection and alarm state | — |
-| STORY5 | Hangar: steal the craft, launch handoff into spaceflight with fugitive status | — |
-| STORY6 | Pursuit and arrival at Buffalo Base; handoff to open world; Story Mode menu entry | — |
+| STORY1 | Detention facility and Adam's first dwelling | **Accepted** (`STORY1_DETENTION_FACILITY.md`) |
+| STORY2 | Adam restoration and character population | **Partial.** The infrastructure and 23-NPC population are done and qualified with placeholder bodies. Genuine Adam, guard and prisoner models are missing (`STORY2_CHARACTER_POPULATION.md`) |
+| STORY2R1 | Genuine character remediation: drop in the owner's converted models and idles, confirm Adam, re-qualify | Proposed; waits for owner assets |
+| STORY3 | NPC behaviour, prison life and dialogue: schedules, patrols, pathfinding, interaction, branching dialogue keyed by NPC id | — |
+| STORY4 | Personal possessions, storage and trading: personal inventory, cell locker, prisoner trading and favours | — |
+| STORY5 | Character combat and non-lethal defeat: a reusable melee system (punch, kick, block, hit reaction, knockdown, subdue and arrest) | — |
+| STORY6 | Story Mode menu, campaign state and persistence: New/Continue Story, a versioned `StoryProgress` save block, persistent versus temporary state | — |
+| STORY7 | Prison escape and recapture: the escape approaches, alarm state, return to the same cell on defeat | — |
+| STORY8 | Civilian spacecraft theft and launch: an inferior civilian craft from the hangar, handoff to flight with fugitive status | — |
+| STORY9 | Spaceflight pursuit and return to prison on capture | — |
+| STORY10 | Arrival at Buffalo Base | — |
+| STORY11 | Establishing reputation with the Liberty Rogues | — |
+| STORY12 | Recovery of Adam's impounded pirate transport | — |
+| STORY13 | Complete opening campaign qualification | — |

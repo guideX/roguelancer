@@ -13,15 +13,19 @@ namespace Roguelancer;
 ///   --story-third-person         start the facility in the over-shoulder view instead of first person
 ///   --story-screenshot-dir=PATH  where the tour writes screenshots and its report
 ///   --story1-smoke               headless STORY1 layout/traversal smoke suite (also part of --all-smoke)
+///   --story2-smoke               headless STORY2 character/population smoke suite (also part of --all-smoke)
+///   --story-character-preview=DIR  development-only: show a rigged GLB character folder in the common area (F5 cycles clips)
 /// </summary>
 public sealed record StoryLaunchOptions(
     bool EnterDetentionAtStartup,
     bool RunTour,
     bool StartThirdPerson,
     string? ScreenshotDirectory,
-    bool RunStory1Smoke)
+    bool RunStory1Smoke,
+    bool RunStory2Smoke = false,
+    string? CharacterPreviewDirectory = null)
 {
-    public static readonly StoryLaunchOptions None = new(false, false, false, null, false);
+    public static readonly StoryLaunchOptions None = new(false, false, false, null, false, false, null);
 
     /// <summary>F9 re-entry is offered only when the developer entry was requested.</summary>
     public bool DevEntryEnabled => EnterDetentionAtStartup;
@@ -35,11 +39,17 @@ public sealed record StoryLaunchOptions(
             ?.Substring("--story-screenshot-dir=".Length)
             .Trim('"');
         bool tour = Has("--story-detention-tour");
+        string? preview = args
+            .FirstOrDefault(arg => arg.StartsWith("--story-character-preview=", StringComparison.OrdinalIgnoreCase))
+            ?.Substring("--story-character-preview=".Length)
+            .Trim('"');
         return new StoryLaunchOptions(
             EnterDetentionAtStartup: tour || Has("--story-detention"),
             RunTour: tour,
             StartThirdPerson: Has("--story-third-person"),
             ScreenshotDirectory: string.IsNullOrWhiteSpace(directory) ? null : directory,
-            RunStory1Smoke: Has("--story1-smoke"));
+            RunStory1Smoke: Has("--story1-smoke"),
+            RunStory2Smoke: Has("--story2-smoke"),
+            CharacterPreviewDirectory: string.IsNullOrWhiteSpace(preview) ? null : preview);
     }
 }
