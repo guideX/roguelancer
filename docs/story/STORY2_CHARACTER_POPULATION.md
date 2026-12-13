@@ -7,7 +7,7 @@ STORY2 adds the infrastructure that populates LNDF-04 with Liberty Navy personne
 **Adam is restored.** The owner pointed to the WalkingAnimationLab project (`D:\dev\WalkingLabAnimation`). Its `Monogame/Content` folder holds the original Prototype Adam: `GuyWalking2.glb` plus `GuyIdle`, run, jump, backwards-walk and strafe clips. The folder appeared on 2026-12-12, after the first STORY2 search. The existing Prototype Adam resolver looked only for the `WalkingAnimationLab` spelling, so it now also accepts `WalkingLabAnimation`. Adam now renders as the genuine skinned, textured, animated model in the facility, and in the F10 station mode too.
 
 **No guard or prisoner model exists on this machine.**
-* All 23 NPCs render as **labelled role placeholder bodies**.
+* At the owner's request (2026-12-13), every NPC whose own role model is missing now wears **Adam as a temporary stand-in**: the shared Prototype Adam asset, idling on its own clock. Each NPC keeps its own id, role, faction and look, and F7 labels it `STAND-IN: Adam model (<role> missing)`. `--story-no-adam-standins` brings back the labelled role mannequins.
 * The real models appear automatically, with no code change, once the owner drops the converted GLBs at the paths in `STORY2_CHARACTER_ASSET_INVENTORY.md` §4.
 * The genuine NPC path was qualified in the running game with two Mixamo characters found on the Desktop. They are shown only as a **dev preview**, not as story NPCs.
 
@@ -76,6 +76,7 @@ The on-foot character stack already existed (RECOVERY1 and the F10 station mode)
 | Source | `D:\dev\WalkingLabAnimation\Monogame\Content` (the owner's WalkingAnimationLab MonoGame project). Its `README.md` records that the clips are the lab's working Mixamo set; `GuyIdle*.glb` were converted there from the Mixamo FBX sources |
 | Model | `Models/GuyWalking2.glb` (92 MB, embedded walk clip) |
 | Clips used | `GuyIdle` 8.37 s, `GuyWalkingBackwards` 1.53 s, `GuyRunning` 0.67 s, `GuyStrafeLeft` 1.07 s, `GuyStrafeRight` 1.57 s, `GuyJumping` 0.90 s; all 65 channels on Adam's own skeleton |
+| Copy in the repository | The model and the six clips Roguelancer uses were copied (hash-identical) into `Content/Characters/Prototype/Models` and `Animations` (git-ignored, about 650 MB). The game now loads Adam from there first; the lab folder stays a fallback |
 | How it is found | `ResolveStationCharacterAssetRoot()` (the existing RECOVERY1 resolver) now also checks the `WalkingLabAnimation` spelling beside the long-standing `WalkingAnimationLab` one. `ROGUELANCER_WALKING_ANIMATION_ASSETS` and `Content/Characters/Prototype` still work. The STORY2 catalog resolves Adam from **the same directory** (a per-definition directory in `StoryCharacterAssetLibrary`), so the player body and the `[STORY2] Adam presentation` diagnostics cannot disagree |
 | Runtime log | `[STORY1] Adam uses the shared Prototype Adam character model.` and `[STORY2] Adam presentation: GENUINE Prototype Adam (GENUINE (Adam))` |
 | HUD | `Adam (Prototype Adam model)` |
@@ -137,6 +138,19 @@ Each role has a distinct, readable placeholder:
 
 Adam's own placeholder is unchanged from STORY1. F7 labels each NPC `PLACEHOLDER (genuine model missing)` or `GENUINE MODEL`.
 
+## 4a. Adam stand-in for missing role models (owner request)
+
+| Rule | Behaviour |
+|---|---|
+| When | A role's own model is `Missing` or `Incompatible`, and Adam's genuine model loaded for the player |
+| Asset | The **same** `CharacterAsset` instance the player uses (`GetOrLoadPrototypeAdamAsset`), so nothing is parsed twice. Each NPC has its own animation controller and renderer, and its idle offset keeps the 23 idles out of step |
+| Identity | Unchanged: NPC id, role, faction, definition id, placement and collision are as before |
+| Diagnostics | F7: `STAND-IN: Adam model (Liberty Navy Security Guard missing)` in yellow. HUD: `NPCs: 23 - 0 genuine, 23 ADAM STAND-INS, 0 placeholders (role models missing)`. Log: `adamStandIns=23` |
+| Precedence | A genuine role model always wins. As soon as `SecurityGuard.glb` plus `Idle.glb` exist, the 6 guards switch to it and the rest stay Adam |
+| Off switch | `--story-no-adam-standins` restores the coloured role mannequins |
+
+This is a reversible presentation substitution. It does **not** count as genuine guard or prisoner integration, so gate E stays partial.
+
 ## 5. Animation compatibility and clips
 
 | Clip set | Status |
@@ -156,6 +170,7 @@ The STORY1 controls are unchanged: WASD, mouse, Shift, Space, E, V, F8, F6, R, F
 | **F7** | NPC diagnostics: floating label with id, role, faction, look, animation and genuine/placeholder status, plus an NPC count line |
 | **F5** | Cycle the dev preview clip (only with `--story-character-preview`) |
 | `--story2-smoke` | STORY2 focused smoke suite (141 checks) |
+| `--story-no-adam-standins` | Show NPCs without their own model as labelled role mannequins instead of Adam stand-ins |
 | `--story-character-preview=DIR` | Load a folder of rigged GLBs as a labelled dev preview in the common area |
 
 Normal startup (without `--story-*` flags) is unchanged.
@@ -165,10 +180,10 @@ Normal startup (without `--story-*` flags) is unchanged.
 | Check | Result |
 |---|---|
 | Build `Roguelancer.sln -c Debug` (re-run after Adam restoration) | 0 errors. 134 warnings, down from 140; STORY2 adds none, and `#nullable enable annotations` in `PlayerCharacter.cs` removes the 3 STORY1 CS8632 warnings plus 3 older ones |
-| `--story2-smoke` | **143 passed, 0 failed** (141, plus 2 checks for the per-definition directory) |
+| `--story2-smoke` | **150 passed, 0 failed** (141, plus 2 for the per-definition directory and 7 for the Adam stand-in) |
 | `--story1-smoke` | 128 passed, 0 failed (unchanged) |
 | `--all-smoke` | **90 suites passed, 0 failed** (89 baseline + STORY2) |
-| Runtime tour `--story-detention-tour --story-screenshot-dir=…`, **genuine Adam** | **92 passed, 0 failed**: 73 STORY1 checks + 19 STORY2 checks (population present, ids unique, obstacles registered, spawn clear, clocks independent, exit clears the population and collision, re-entry repopulates 23 → 23 without duplicates) |
+| Runtime tour `--story-detention-tour --story-screenshot-dir=…`, **genuine Adam, 23 Adam stand-ins** | **94 passed, 0 failed**. Stand-in checks: missing role models use the stand-in exactly when Adam is available, and every stand-in shares the player's single Adam asset. The checks that were already there are 73 STORY1 checks + 19 STORY2 checks (population present, ids unique, obstacles registered, spawn clear, clocks independent, exit clears the population and collision, re-entry repopulates 23 → 23 without duplicates) |
 | Runtime tour with the Ty preview | 97 passed, 0 failed (GPU skinning) |
 | Runtime tour with the Marker Man preview | 97 passed, 0 failed (CPU fallback) |
 

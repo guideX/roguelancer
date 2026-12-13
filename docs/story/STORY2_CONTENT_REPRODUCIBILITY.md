@@ -63,7 +63,7 @@ Prototype Adam (`GuyWalking2.glb` plus clips, about 92 MB each and 1 GB in total
 2. `Content/Characters/Prototype` beside the executable, then in the working directory;
 3. a sibling `WalkingAnimationLab/Monogame/Content` or `WalkingLabAnimation/Monogame/Content` up to 7 folders above the executable.
 
-On this machine it resolves to `D:\dev\WalkingLabAnimation\Monogame\Content`. Without it, Adam falls back to the labelled placeholder body, and the game and tests still run: the runtime tour passed 92/0 both ways.
+On this machine it resolves to the git-ignored copy in `Content/Characters/Prototype`, made from `D:\dev\WalkingLabAnimation\Monogame\Content` on 2026-12-13. The copy is hash-identical: model plus `GuyIdle`, `GuyWalkingBackwards`, `GuyRunning`, `GuyStrafeLeft`, `GuyStrafeRight` and `GuyJumping`. Without it, Adam falls back to the labelled placeholder body, and the game and tests still run: the runtime tour passed 92/0 both ways.
 
 ## 5. Owner decisions needed
 

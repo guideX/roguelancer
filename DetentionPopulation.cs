@@ -113,10 +113,11 @@ public sealed class DetentionPopulation : IDisposable
     public IReadOnlyList<OnFootCharacter> Characters => _characters;
     public bool IsPopulated => _characters.Count > 0;
     public int PopulateCount { get; private set; }
-    public int GenuineCount => _characters.Count(c => !c.IsPlaceholder);
+    public int GenuineCount => _characters.Count(c => c.HasGenuineModel);
+    public int StandInCount => _characters.Count(c => c.IsStandIn);
     public int PlaceholderCount => _characters.Count(c => c.IsPlaceholder);
 
-    public void Populate(DetentionFacilityScene scene, StoryCharacterAssetLibrary library, GraphicsDevice? graphicsDevice = null, Effect? skinningEffect = null)
+    public void Populate(DetentionFacilityScene scene, StoryCharacterAssetLibrary library, GraphicsDevice? graphicsDevice = null, Effect? skinningEffect = null, CharacterAsset? standInAsset = null)
     {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
         if (library == null) throw new ArgumentNullException(nameof(library));
@@ -126,7 +127,7 @@ public sealed class DetentionPopulation : IDisposable
         {
             StoryCharacterResolution resolution = library.Resolve(placement.DefinitionId);
             CharacterAsset? asset = resolution.IsGenuine ? library.GetAsset(placement.DefinitionId) : null;
-            OnFootCharacter character = new(placement, resolution, asset, skinningEffect);
+            OnFootCharacter character = new(placement, resolution, asset, skinningEffect, standInAsset);
             if (graphicsDevice != null) character.LoadGraphics(graphicsDevice);
             _characters.Add(character);
         }

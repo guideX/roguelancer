@@ -14,6 +14,7 @@ namespace Roguelancer;
 ///   --story-screenshot-dir=PATH  where the tour writes screenshots and its report
 ///   --story1-smoke               headless STORY1 layout/traversal smoke suite (also part of --all-smoke)
 ///   --story2-smoke               headless STORY2 character/population smoke suite (also part of --all-smoke)
+///   --story-no-adam-standins     show NPCs whose own model is missing as labelled mannequins instead of the Adam stand-in
 ///   --story-character-preview=DIR  development-only: show a rigged GLB character folder in the common area (F5 cycles clips)
 /// </summary>
 public sealed record StoryLaunchOptions(
@@ -23,7 +24,8 @@ public sealed record StoryLaunchOptions(
     string? ScreenshotDirectory,
     bool RunStory1Smoke,
     bool RunStory2Smoke = false,
-    string? CharacterPreviewDirectory = null)
+    string? CharacterPreviewDirectory = null,
+    bool DisableAdamStandIns = false)
 {
     public static readonly StoryLaunchOptions None = new(false, false, false, null, false, false, null);
 
@@ -50,6 +52,7 @@ public sealed record StoryLaunchOptions(
             ScreenshotDirectory: string.IsNullOrWhiteSpace(directory) ? null : directory,
             RunStory1Smoke: Has("--story1-smoke"),
             RunStory2Smoke: Has("--story2-smoke"),
-            CharacterPreviewDirectory: string.IsNullOrWhiteSpace(preview) ? null : preview);
+            CharacterPreviewDirectory: string.IsNullOrWhiteSpace(preview) ? null : preview,
+            DisableAdamStandIns: Has("--story-no-adam-standins"));
     }
 }

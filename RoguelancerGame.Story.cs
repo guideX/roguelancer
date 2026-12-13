@@ -185,7 +185,17 @@ namespace Roguelancer {
                 new Dictionary<string, string> { [StoryCharacterCatalog.AdamId] = ResolveStationCharacterAssetRoot() });
             try
             {
-                _storyPopulation.Populate(_storyScene, _storyCharacterLibrary, GraphicsDevice, _stationCharacterSkinningEffect);
+                // Owner-requested temporary stand-in: until each role's own model
+                // is supplied, NPCs without one wear the shared Prototype Adam
+                // asset (the player's own, parsed once). --story-no-adam-standins
+                // restores the labelled role mannequins.
+                CharacterAsset? standIn = null;
+                if (!_storyOptions.DisableAdamStandIns && _storyPlayer?.HasCharacterModel == true)
+                {
+                    string adamRoot = ResolveStationCharacterAssetRoot();
+                    standIn = GetOrLoadPrototypeAdamAsset(adamRoot, Path.Combine(adamRoot, "Models", "GuyWalking2.glb"));
+                }
+                _storyPopulation.Populate(_storyScene, _storyCharacterLibrary, GraphicsDevice, _stationCharacterSkinningEffect, standIn);
             }
             catch (Exception ex)
             {
@@ -194,7 +204,7 @@ namespace Roguelancer {
                 _storyPopulation.Clear();
                 return;
             }
-            Console.WriteLine($"[STORY2] Populated {DetentionPopulationPlan.PopulationId}: npcs={_storyPopulation.Characters.Count}, genuine={_storyPopulation.GenuineCount}, placeholders={_storyPopulation.PlaceholderCount}, populate#={_storyPopulation.PopulateCount}, obstacles={_storyScene.CharacterObstacles.Count}");
+            Console.WriteLine($"[STORY2] Populated {DetentionPopulationPlan.PopulationId}: npcs={_storyPopulation.Characters.Count}, genuine={_storyPopulation.GenuineCount}, adamStandIns={_storyPopulation.StandInCount}, placeholders={_storyPopulation.PlaceholderCount}, populate#={_storyPopulation.PopulateCount}, obstacles={_storyScene.CharacterObstacles.Count}");
             foreach (IGrouping<string, OnFootCharacter> group in _storyPopulation.Characters.GroupBy(c => c.DefinitionId))
                 Console.WriteLine($"[STORY2]   {group.Key}: {group.Count()} npc(s), {group.First().Resolution.Summary}");
             LoadStoryCharacterPreview();
@@ -459,14 +469,14 @@ namespace Roguelancer {
                         npc.Id,
                         $"{npc.Role} | {npc.FactionId.Replace("story.faction.", string.Empty)}",
                         $"{npc.DefinitionId.Replace("story.character.", string.Empty)} | {npc.AnimationLabel}",
-                        npc.IsPlaceholder ? "PLACEHOLDER (genuine model missing)" : "GENUINE MODEL",
+                        npc.PresentationLabel,
                     };
                     float scale = MathHelper.Clamp(4.5f / MathF.Max(distance, 0.5f), 0.34f, 0.55f);
                     float y = screen.Y - lines.Length * 20 * scale * 1.6f;
                     foreach (string line in lines)
                     {
                         Vector2 size = _font.MeasureString(line) * scale;
-                        Color color = line.StartsWith("PLACEHOLDER", StringComparison.Ordinal) ? new Color(255, 170, 60) : line == "GENUINE MODEL" ? new Color(120, 230, 140) : new Color(210, 225, 255);
+                        Color color = line.StartsWith("PLACEHOLDER", StringComparison.Ordinal) ? new Color(255, 170, 60) : line.StartsWith("STAND-IN", StringComparison.Ordinal) ? new Color(255, 220, 110) : line == "GENUINE MODEL" ? new Color(120, 230, 140) : new Color(210, 225, 255);
                         _spriteBatch.Draw(_pixel, new Rectangle((int)(screen.X - size.X * 0.5f - 4), (int)y - 1, (int)size.X + 8, (int)size.Y + 2), Color.Black * 0.6f);
                         _spriteBatch.DrawString(_font, line, new Vector2(screen.X - size.X * 0.5f, y), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
                         y += size.Y + 2;
@@ -486,10 +496,10 @@ namespace Roguelancer {
             _spriteBatch.DrawString(_font, $"{(_storyCamera.FirstPerson ? "First person" : "Third person")}  |  {body}", new Vector2(panel.X + 12, panel.Y + 52), Color.LightGray, 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
             string population = _storyPopulation.Characters.Count == 0
                 ? "NPCs: none"
-                : _storyPopulation.PlaceholderCount == 0
+                : _storyPopulation.GenuineCount == _storyPopulation.Characters.Count
                     ? $"NPCs: {_storyPopulation.Characters.Count} (genuine models)"
-                    : $"NPCs: {_storyPopulation.Characters.Count} - {_storyPopulation.PlaceholderCount} PLACEHOLDER bodies (genuine models missing)";
-            _spriteBatch.DrawString(_font, population, new Vector2(panel.X + 12, panel.Y + 70), _storyPopulation.PlaceholderCount > 0 ? new Color(255, 200, 120) : Color.LightGray, 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
+                    : $"NPCs: {_storyPopulation.Characters.Count} - {_storyPopulation.GenuineCount} genuine, {_storyPopulation.StandInCount} ADAM STAND-INS, {_storyPopulation.PlaceholderCount} placeholders (role models missing)";
+            _spriteBatch.DrawString(_font, population, new Vector2(panel.X + 12, panel.Y + 70), _storyPopulation.GenuineCount < _storyPopulation.Characters.Count ? new Color(255, 200, 120) : Color.LightGray, 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
             if (_storyPreview != null)
             {
                 string previewLine = $"DEV CHARACTER PREVIEW: {_storyPreview.ModelFile} [{_storyPreview.CurrentClipName}] / [{_storyPreview.SecondClipName}]  F5 next clip  (not Adam, not a story NPC)";
@@ -660,11 +670,15 @@ namespace Roguelancer {
 
             // STORY2 runtime population checks (real GraphicsDevice, real asset resolution).
             IReadOnlyList<OnFootCharacter> npcs = _storyPopulation.Characters;
-            TourCheck("STORY2 population is present on entry", npcs.Count > 0, $"{npcs.Count} npcs, {_storyPopulation.GenuineCount} genuine, {_storyPopulation.PlaceholderCount} placeholder");
+            TourCheck("STORY2 population is present on entry", npcs.Count > 0, $"{npcs.Count} npcs, {_storyPopulation.GenuineCount} genuine, {_storyPopulation.StandInCount} adam stand-in, {_storyPopulation.PlaceholderCount} placeholder");
             TourCheck("STORY2 NPC ids are unique", npcs.Select(n => n.Id).Distinct().Count() == npcs.Count);
             TourCheck("STORY2 every NPC has graphics loaded", npcs.All(n => n.IsGraphicsLoaded));
             TourCheck("STORY2 every NPC has a collision footprint", _storyScene.CharacterObstacles.Count == npcs.Count, $"{_storyScene.CharacterObstacles.Count}");
-            TourCheck("STORY2 placeholder status matches asset resolution", npcs.All(n => n.IsPlaceholder == !n.Resolution.IsGenuine));
+            TourCheck("STORY2 presentation matches asset resolution", npcs.All(n => n.HasGenuineModel == n.Resolution.IsGenuine && (n.IsStandIn || n.IsPlaceholder || n.HasGenuineModel)));
+            bool expectStandIns = !_storyOptions.DisableAdamStandIns && _storyPlayer.HasCharacterModel;
+            TourCheck("STORY2 missing role models use the Adam stand-in exactly when Adam is available", npcs.Where(n => !n.Resolution.IsGenuine).All(n => n.IsStandIn == expectStandIns && n.IsPlaceholder == !expectStandIns),
+                $"{_storyPopulation.StandInCount} stand-ins, expected {(expectStandIns ? "yes" : "no")}");
+            TourCheck("STORY2 stand-ins share the player's Adam asset", npcs.Where(n => n.IsStandIn).All(n => ReferenceEquals(n.Asset, _storyPlayer.Assets)));
             TourCheck("STORY2 spawn is not blocked by an NPC", !_storyScene.OverlapsCharacter(_storyPlayer.Position, CapsuleControllerMath.Radius, out string blocker), blocker);
             tour.Npc2StartTimes = npcs.Select(n => n.AnimationTime).ToArray();
             if (_storyPreview != null)
@@ -711,7 +725,7 @@ namespace Roguelancer {
                     Vector3 before = player.Position;
                     float[] advanced = _storyPopulation.Characters.Select(n => n.AnimationTime).ToArray();
                     bool independent = advanced.Length == tour.Npc2StartTimes.Length && advanced.Length > 1
-                        && advanced.Zip(tour.Npc2StartTimes, (a, b) => a - b).All(d => d > 0.5f)
+                        && advanced.Zip(tour.Npc2StartTimes, (a, b) => a - b).All(d => MathF.Abs(d) > 0.01f) // looping clip clocks wrap, so require change, not growth
                         && advanced.Distinct().Count() == advanced.Length;
                     TourCheck("STORY2 NPC animation clocks advanced independently during the walk", independent, $"{advanced.Distinct().Count()} distinct clocks over {advanced.Length} npcs");
                     int populateBefore = _storyPopulation.PopulateCount;

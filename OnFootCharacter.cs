@@ -27,12 +27,19 @@ public sealed class OnFootCharacter : IDisposable
     private readonly float _idlePhase;
     private float _placeholderTime;
 
-    public OnFootCharacter(StoryNpcPlacement placement, StoryCharacterResolution resolution, CharacterAsset? asset, Effect? skinningEffect = null)
+    /// <param name="standInAsset">
+    /// Optional owner-approved temporary stand-in (the shared Prototype Adam
+    /// asset) used only when this NPC's own look is not genuine. The NPC keeps
+    /// its own id, role, faction and definition; diagnostics report it as a
+    /// stand-in, never as its genuine role model. A genuine look always wins.
+    /// </param>
+    public OnFootCharacter(StoryNpcPlacement placement, StoryCharacterResolution resolution, CharacterAsset? asset, Effect? skinningEffect = null, CharacterAsset? standInAsset = null)
     {
         Placement = placement ?? throw new ArgumentNullException(nameof(placement));
         Resolution = resolution ?? throw new ArgumentNullException(nameof(resolution));
         if (resolution.IsGenuine && asset == null) throw new ArgumentException("A genuine resolution requires its shared asset.", nameof(asset));
-        Asset = resolution.IsGenuine ? asset : null;
+        Asset = resolution.IsGenuine ? asset : standInAsset;
+        IsStandIn = !resolution.IsGenuine && standInAsset != null;
         _idlePhase = placement.IdleOffsetSeconds;
         if (Asset != null)
         {
@@ -52,7 +59,19 @@ public sealed class OnFootCharacter : IDisposable
     public string DefinitionId => Placement.DefinitionId;
     public Vector3 Position => Placement.Position;
     public float YawDegrees => Placement.YawDegrees;
+    /// <summary>No skinned model at all: drawn as the labelled role mannequin.</summary>
     public bool IsPlaceholder => Asset == null;
+    /// <summary>Drawn with the temporary stand-in model because the role's own model is missing.</summary>
+    public bool IsStandIn { get; }
+    /// <summary>Drawn with this role's own genuine model.</summary>
+    public bool HasGenuineModel => Asset != null && !IsStandIn;
+
+    /// <summary>Presentation status for diagnostics.</summary>
+    public string PresentationLabel => HasGenuineModel
+        ? "GENUINE MODEL"
+        : IsStandIn
+            ? $"STAND-IN: {(Asset!.AssetId == "prototype-adam" ? "Adam" : Asset.AssetId)} model ({Resolution.Definition.DisplayName} missing)"
+            : "PLACEHOLDER (genuine model missing)";
     public bool IsGraphicsLoaded { get; private set; }
     public CharacterAnimationController? Animation => _animation;
     public CharacterRenderer? Renderer => _renderer;

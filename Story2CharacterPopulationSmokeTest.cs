@@ -190,6 +190,22 @@ internal sealed class Story2CharacterPopulationSmokeTest
         Check("Placeholder diagnostics never claim a genuine model", prisoners.All(p => p.AnimationLabel.StartsWith("placeholder", StringComparison.Ordinal)));
         Matrix pw = prisoners[0].PlaceholderWorldMatrix;
         Check("Placeholder idle keeps the body grounded", MathF.Abs(Vector3.Transform(Vector3.Zero, pw).Y - prisoners[0].Position.Y) < 0.0001f);
+
+        // Owner-requested Adam stand-in: NPCs whose own look is missing wear
+        // the shared Adam asset, keep their identity, and are never reported
+        // as their genuine role model. A genuine look still wins.
+        CharacterAsset adamAsset = SyntheticAsset("prototype-adam");
+        using DetentionPopulation standIns = new();
+        standIns.Populate(scene, library, null, null, adamAsset);
+        List<OnFootCharacter> missingLooks = standIns.Characters.Where(c => !c.Resolution.IsGenuine).ToList();
+        List<OnFootCharacter> genuineGuards = standIns.Characters.Where(c => c.Resolution.IsGenuine).ToList();
+        Check("Missing role models use the stand-in asset", missingLooks.Count > 0 && missingLooks.All(c => c.IsStandIn && !c.IsPlaceholder && !c.HasGenuineModel && ReferenceEquals(c.Asset, adamAsset)), $"{missingLooks.Count}");
+        Check("A genuine role model wins over the stand-in", genuineGuards.Count > 0 && genuineGuards.All(c => c.HasGenuineModel && !c.IsStandIn && ReferenceEquals(c.Asset, guardAsset)));
+        Check("Stand-ins keep their own id, role and faction", missingLooks.All(c => c.Id == c.Placement.NpcId && c.FactionId == StoryCharacterCatalog.FactionFor(c.Role)));
+        Check("Stand-in diagnostics name the stand-in and the missing model", missingLooks.All(c => c.PresentationLabel.StartsWith("STAND-IN: Adam model (", StringComparison.Ordinal) && c.PresentationLabel.Contains(c.Resolution.Definition.DisplayName)), missingLooks[0].PresentationLabel);
+        Check("Population counts separate genuine, stand-in and placeholder", standIns.GenuineCount == genuineGuards.Count && standIns.StandInCount == missingLooks.Count && standIns.PlaceholderCount == 0);
+        Check("Stand-ins own independent controllers and renderers", missingLooks.Select(c => c.Animation).Distinct().Count() == missingLooks.Count && missingLooks.Select(c => c.Renderer).Distinct().Count() == missingLooks.Count);
+        Check("Stand-ins do not parse another asset", library.ParsedAssetCount == 1);
         scene.Dispose();
     }
 
