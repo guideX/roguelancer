@@ -44,9 +44,9 @@ namespace Roguelancer
         // single-light profile here so bright gray albedo texels do not wash out
         // the panel detail. EnableDefaultLighting turns on three lights, so the
         // unused two are explicitly disabled below.
-        private static readonly Vector3 StationDiffuseLight = new(0.58f, 0.60f, 0.66f);
-        private static readonly Vector3 StationSpecularLight = new(0.10f, 0.11f, 0.13f);
-        private static readonly Vector3 StationAmbientLight = new(0.09f, 0.10f, 0.12f);
+        internal static readonly Vector3 StationDiffuseLight = new(0.58f, 0.60f, 0.66f);
+        internal static readonly Vector3 StationSpecularLight = new(0.10f, 0.11f, 0.13f);
+        internal static readonly Vector3 StationAmbientLight = new(0.09f, 0.10f, 0.12f);
 
         /// <summary>
         /// Station
@@ -172,7 +172,7 @@ namespace Roguelancer
             }
         }
 
-        private static void ConfigureStationEffect(
+        internal static void ConfigureStationEffect(
             BasicEffect effect,
             Matrix world,
             Matrix view,

@@ -337,6 +337,10 @@ namespace Roguelancer {
         private readonly bool _runTradeRouteValidationSmoke;
         private readonly bool _devTradeRouteValidation;
         private readonly bool _runAllSmoke;
+        // ASSET2: opt-in development asset showcase (--asset-showcase); never active in normal play.
+        private readonly bool _assetShowcaseMode;
+        private readonly string[] _launchArgs;
+        private Roguelancer.AssetLibrary.AssetShowcase _assetShowcase;
         private readonly bool _runPerformanceDiagnostics;
         private readonly bool _performanceAutoStation;
         private readonly bool _performanceAutoMission;
@@ -481,6 +485,8 @@ namespace Roguelancer {
             _runTradeRouteValidationSmoke = args?.Any(arg => string.Equals(arg, "--trade-route-validation-smoke", StringComparison.OrdinalIgnoreCase)) == true;
             _devTradeRouteValidation = TradeRouteValidationBootstrap.IsRequested(args);
             _runAllSmoke = args?.Any(arg => string.Equals(arg, "--all-smoke", StringComparison.OrdinalIgnoreCase)) == true;
+            _assetShowcaseMode = args?.Any(arg => string.Equals(arg, "--asset-showcase", StringComparison.OrdinalIgnoreCase)) == true;
+            _launchArgs = args ?? Array.Empty<string>();
             _runPerformanceDiagnostics = args?.Any(arg => string.Equals(arg, "--perf-diagnostics", StringComparison.OrdinalIgnoreCase)) == true;
             _performanceAutoStation = args?.Any(arg => string.Equals(arg, "--perf-station", StringComparison.OrdinalIgnoreCase)) == true;
             _performanceAutoMission = args?.Any(arg => string.Equals(arg, "--perf-mission", StringComparison.OrdinalIgnoreCase)) == true;
@@ -832,6 +838,10 @@ namespace Roguelancer {
         /// Initialize
         /// </summary>
         protected override void Initialize() {
+            if (_assetShowcaseMode) {
+                base.Initialize();
+                return;
+            }
             float aspectRatio = GraphicsDevice.Viewport.AspectRatio;
             _camera = new Camera(aspectRatio);
             _playerShip = new Ship(new Vector3(500, 200, -500)); // Start near Planet Manhattan
@@ -1074,6 +1084,13 @@ namespace Roguelancer {
 
         protected override void LoadContent() {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
+            if (_assetShowcaseMode) {
+                SpriteFont showcaseFont = null;
+                try { showcaseFont = Content.Load<SpriteFont>("Fonts/HudFont"); } catch (Exception ex) { Console.WriteLine($"[ASSET SHOWCASE] font unavailable: {ex.Message}"); }
+                IsMouseVisible = true;
+                _assetShowcase = new Roguelancer.AssetLibrary.AssetShowcase(GraphicsDevice, Services, Content, showcaseFont, _launchArgs);
+                return;
+            }
 
             // Load font for HUD text
             try {
@@ -3704,6 +3721,13 @@ namespace Roguelancer {
 
         protected override void Update(GameTime gameTime)
         {
+            if (_assetShowcase != null)
+            {
+                _assetShowcase.Update(gameTime);
+                if (_assetShowcase.Finished) Exit();
+                base.Update(gameTime);
+                return;
+            }
             _performanceDiagnostics.BeginUpdate(gameTime, _stationTestMode);
             try
             {
@@ -7708,6 +7732,12 @@ namespace Roguelancer {
 
         protected override void Draw(GameTime gameTime)
         {
+            if (_assetShowcase != null)
+            {
+                _assetShowcase.Draw(gameTime);
+                base.Draw(gameTime);
+                return;
+            }
             _performanceDiagnostics.BeginDraw(gameTime, _stationTestMode);
             try
             {

@@ -1,0 +1,6 @@
+{
+  "_comment": "Runtime scale per render profile. Converted assets are exported in metres (1 Blender m = 100 raw MonoGame units). ship: matches the Scimitar convention (15 m fighter ~ Scimitar size). station: 1/10 of ship. interior: metres, matching StationTestScene.",
+  "_profile_ship": 0.245,
+  "_profile_station": 0.0245,
+  "_profile_interior": 0.01
+}

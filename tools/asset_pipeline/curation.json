@@ -1,0 +1,257 @@
+{
+  "_comment": "Editorial verdicts for build_catalog.py. tier: recommended | available | repair | rejected. Assets not listed default to 'available' when converted and loaded in game, else 'repair'. A recommendation is about fit and quality; distribution still requires the licence class shown on each card.",
+  "assets": {
+    "light_fighter": {
+      "tier": "recommended",
+      "note": "Best escape-ship fit: compact single-seat fighter, Scimitar-class size at 14 m, clean textures. Escape ship candidate #1."
+    },
+    "raptor_fighter": {
+      "tier": "recommended",
+      "note": "Strong escape or police fighter; aggressive silhouette, 16 m, textured."
+    },
+    "t42_shuttle": {
+      "tier": "recommended",
+      "note": "Escape shuttle option (12 m). Fits a prison-yard theft better than a fighter: civilian, slow, believable."
+    },
+    "ship1_runabout": {
+      "tier": "available",
+      "note": "Small runabout; usable escape or civilian traffic ship."
+    },
+    "class3_fighter": {
+      "tier": "available",
+      "note": "Heavy 100k-tri source decimated to 60k; good military fighter. Three source variants were byte-identical meshes, deduplicated to one."
+    },
+    "gemi_interceptor": {
+      "tier": "available",
+      "note": "Interceptor for police or military patrols."
+    },
+    "transport_35x": {
+      "tier": "recommended",
+      "note": "Pirate transport candidate #1: 38 m hauler with a readable cargo spine and cockpit; reads well at game distance."
+    },
+    "storage_freighter": {
+      "tier": "recommended",
+      "note": "Pirate transport candidate #2 or civilian freighter traffic (45 m)."
+    },
+    "heavy_hauler": {
+      "tier": "available",
+      "note": "Industrial hauler; pirate transport alternative."
+    },
+    "salvage_tug": {
+      "tier": "available",
+      "note": "Industrial tug / salvage vessel; good for wreck and mining scenes."
+    },
+    "zvezda_corvette": {
+      "tier": "available",
+      "note": "70 m corvette; military patrol or pirate flagship."
+    },
+    "highdetail_gunship": {
+      "tier": "repair",
+      "note": "Quarantined by XNB qualification: MonoGame's FbxImporter drops normals for one 13.5k-vertex sub-mesh, so the vertex buffer disagrees with its declaration. Source also ships without UVs."
+    },
+    "harbinger_cruiser": {
+      "tier": "repair",
+      "note": "420 m capital ship. Name collides with a Unity Asset Store cruiser; provenance must be confirmed before any use."
+    },
+    "spacestation7": {
+      "tier": "recommended",
+      "note": "Large modular station built on a sci-fi trim sheet; proposed additive alternative for the missing STATION1 model. Dark at default lighting."
+    },
+    "construction_sites": {
+      "tier": "available",
+      "note": "Station construction scaffolds; good for shipyard/industrial systems."
+    },
+    "corridor_straight": {
+      "tier": "recommended",
+      "note": "Licence-verified (free for commercial use per readme). Committed to the repository as game content for prison/facility corridors."
+    },
+    "corridor_corner": {
+      "tier": "recommended",
+      "note": "Licence-verified corridor kit piece, committed."
+    },
+    "corridor_door": {
+      "tier": "recommended",
+      "note": "Licence-verified corridor kit piece with door frame, committed. Cell-block door candidate."
+    },
+    "corridor_dead_end": {
+      "tier": "recommended",
+      "note": "Licence-verified corridor kit piece, committed."
+    },
+    "wallpack_wall": {
+      "tier": "repair",
+      "note": "Geometry good; source material carries no linked texture, renders flat colour."
+    },
+    "wallpack_pillar": {
+      "tier": "repair",
+      "note": "Geometry good; source material carries no linked texture, renders flat colour."
+    },
+    "wallpack_walldoor": {
+      "tier": "recommended",
+      "note": "Prison block wall with doorway."
+    },
+    "wallpack_wallwindow": {
+      "tier": "recommended",
+      "note": "Observation / guard window wall."
+    },
+    "doorkit_g07_01": {
+      "tier": "recommended",
+      "note": "Heavy sci-fi door; cell or security door."
+    },
+    "doorkit_g07_02": {
+      "tier": "recommended",
+      "note": "Heavy sci-fi door variant."
+    },
+    "prop_bed": {
+      "tier": "recommended",
+      "note": "Cell bunk."
+    },
+    "prop_desk_01": {
+      "tier": "recommended",
+      "note": "Guard / warden desk."
+    },
+    "prop_door": {
+      "tier": "recommended",
+      "note": "Facility door prop."
+    },
+    "prop_robot": {
+      "tier": "recommended",
+      "note": "Maintenance robot; facility dressing."
+    },
+    "prop_storage_box": {
+      "tier": "recommended",
+      "note": "Storage crate; hangar and evidence room dressing."
+    },
+    "prop_tube": {
+      "tier": "available",
+      "note": "Stasis / specimen tube."
+    },
+    "interrogation_chair": {
+      "tier": "recommended",
+      "note": "Direct fit for the prison interrogation room."
+    },
+    "garage_bay": {
+      "tier": "recommended",
+      "note": "Hangar / garage bay: the escape-ship launch room."
+    },
+    "crate_scifi": {
+      "tier": "available",
+      "note": "Generic sci-fi crate."
+    },
+    "alien_worlds_kit": {
+      "tier": "available",
+      "note": "Future planetary kit (CC attribution: Syoma Pozdeev). Not used until planetary gameplay exists."
+    },
+    "cyberpunk_block": {
+      "tier": "repair",
+      "note": "Quarantined by XNB qualification: MonoGame's FbxImporter returns this mesh without normals (Position + UV only), so BasicEffect lighting cannot draw it. Future planetary asset; not needed now."
+    },
+    "electronic_tower": {
+      "tier": "repair",
+      "note": "Four textures missing from the source archive."
+    }
+  },
+  "skyboxes": {
+    "sky_milky_way": "Recommended: natural Milky Way band, matches the existing procedural starfield best. Seam cross-faded to zero error.",
+    "sky_nebula_blue": "Recommended for a 'cold' frontier system.",
+    "sky_nebula_red": "Recommended for a hostile / pirate system.",
+    "sky_nebula_dark": "Available: subtle dark nebula, good for deep space.",
+    "sky_nebula_deep": "Available: dense nebula; bright, may compete with HUD readability."
+  },
+  "rejected_sources": [
+    {
+      "id": "rej_expanse_corvette",
+      "name": "The Expanse corvette (Tachi)",
+      "inspection": "the_corvette_class_light_frigate_the_expanse_source_tachi_lp_fbx",
+      "licence": "unsuitable",
+      "source": "NEWASSETS\\the-corvette-class-light-frigate-the-expanse",
+      "reason": "Recognisable franchise ship design (The Expanse). Not usable regardless of renaming or retexturing."
+    },
+    {
+      "id": "rej_tatooine",
+      "name": "Tatooine Lite Pack",
+      "inspection": "tatooine_lite_pack_fbx",
+      "licence": "unsuitable",
+      "source": "NEWASSETS\\TATOOINE+-+LITE+PACK+.fbx",
+      "reason": "Star Wars franchise location."
+    },
+    {
+      "id": "rej_dead_space",
+      "name": "Dead Space chamber",
+      "inspection": "dead_space_chamber_fbx",
+      "licence": "unsuitable",
+      "source": "NEWASSETS\\Dead+Space+chamber.fbx",
+      "reason": "Dead Space franchise environment."
+    },
+    {
+      "id": "rej_lexus_police",
+      "name": "Lexus IS police car",
+      "inspection": "2115_lexus_is_police_car_glb",
+      "licence": "unsuitable",
+      "source": "NEWASSETS\\2115_lexus_is_police_car.glb",
+      "reason": "Real-world car brand; also a ground vehicle outside current scope."
+    },
+    {
+      "id": "rej_liamship",
+      "name": "LiamShip STL",
+      "inspection": "liamship_combined_stl",
+      "licence": "pending",
+      "source": "NEWASSETS\\LiamShip Combined.stl",
+      "reason": "156-triangle blockout with no UVs; not a usable asset."
+    },
+    {
+      "id": "rej_asd",
+      "name": "asd.fbx",
+      "inspection": "asd_fbx",
+      "licence": "pending",
+      "source": "NEWASSETS\\asd.fbx",
+      "reason": "A 1900 m flat plane scene with no usable content."
+    },
+    {
+      "id": "rej_milky_way_galaxy",
+      "name": "Our Milky Way galaxy (glb)",
+      "inspection": "our_milky_way_galaxy_glb",
+      "licence": "pending",
+      "source": "NEWASSETS\\our_milky_way_galaxy.glb",
+      "reason": "Point cloud with zero triangles; cannot be rendered by the game's model pipeline. The panorama skyboxes cover this need."
+    },
+    {
+      "id": "rej_asteroid42",
+      "name": "Asteroid +42",
+      "inspection": "asteroid_42_source_fbx",
+      "licence": "pending",
+      "source": "NEWASSETS\\asteroid+42\\source.FBX",
+      "reason": "Deferred: ASCII FBX that Blender cannot import. Needs an Assimp-based converter; source preserved."
+    },
+    {
+      "id": "rej_scifi_lite_pack",
+      "name": "SciFi Lite Pack (Unreal)",
+      "licence": "pending",
+      "source": "NEWASSETS\\SciFi_Lite_Pack",
+      "reason": "Deferred: Unreal Engine 5.0 .uasset content; Unreal is not installed here, so it cannot be exported. Doors, frames, containers and benches would suit the prison."
+    },
+    {
+      "id": "rej_hal2",
+      "name": "Low-poly spaceships (hal2)",
+      "inspection": "lowpoly_spaceships_source_hal2_fbx",
+      "licence": "pending",
+      "source": "NEWASSETS\\lowpoly-spaceships",
+      "reason": "Untextured low-poly kit; style does not match the game's textured ships."
+    },
+    {
+      "id": "rej_sc01",
+      "name": "SC-01",
+      "inspection": "sc_01_fbx",
+      "licence": "pending",
+      "source": "NEWASSETS\\SC-01.fbx",
+      "reason": "61 textures referenced but missing from the download; repair would mean re-texturing from scratch."
+    },
+    {
+      "id": "rej_endless_usd",
+      "name": "EndlessJourney (USD alternate)",
+      "inspection": "endlessjourneyusd_endlessjourneyusd_usdc",
+      "licence": "pending",
+      "source": "NEWASSETS\\EndlessJourneyUSD",
+      "reason": "Duplicate of the FBX version (converted as workshop_module)."
+    }
+  ]
+}

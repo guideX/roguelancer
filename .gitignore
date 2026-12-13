@@ -5,3 +5,7 @@
 /Documentation
 /RoguelancerServer/bin
 /RoguelancerServer/obj
+
+# ASSET2: the downloaded source collection is read-only and never committed
+/NEWASSETS/
+__pycache__/

@@ -1,0 +1,2116 @@
+{
+  "schema": 1,
+  "comment": "ASSET2 development registry for --asset-showcase only. 'local' entries are licence-pending and are built outside the repository by tools/asset_pipeline/build_runtime_content.py.",
+  "local_content_root": "E:\\CodexArtifacts\\Roguelancer\\ASSET2\\runtime\\xnb",
+  "assets": [
+    {
+      "id": "ref_scimitar",
+      "display_name": "Existing: Scimitar (player fighter)",
+      "category": "Reference",
+      "render_profile": "ship",
+      "content_root": "game",
+      "asset": "SHIPS/scimitar/Scimitar2",
+      "license_status": "project_owned",
+      "roles": [
+        "reference"
+      ]
+    },
+    {
+      "id": "ref_rotor_nexus",
+      "display_name": "Existing: Rotor Nexus station",
+      "category": "Reference",
+      "render_profile": "station",
+      "content_root": "game",
+      "asset": "STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus",
+      "license_status": "project_owned",
+      "roles": [
+        "reference"
+      ]
+    },
+    {
+      "id": "calib_scimitar_roundtrip",
+      "display_name": "Scimitar round-trip (Y-up export)",
+      "category": "Calibration",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/CALIBRATION/calib_scimitar_roundtrip/calib_scimitar_roundtrip",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "project_owned",
+      "source": "D:\\dev\\roguelancer_ASSET_INTEGRATION\\Content\\SHIPS\\scimitar\\Scimitar2.fbx",
+      "source_sha256": "16d0520ae3b66edf58bf21ecf74c0df38f63d4f3096a651cc571d13c5d825ddf",
+      "dimensions_m": [
+        1.712,
+        3.669,
+        0.952
+      ],
+      "roles": [
+        "calibration"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 4197 -> 4197; textures 0%"
+    },
+    {
+      "id": "calib_scimitar_roundtrip_zup",
+      "display_name": "Scimitar round-trip (Z-up export)",
+      "category": "Calibration",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/CALIBRATION/calib_scimitar_roundtrip_zup/calib_scimitar_roundtrip_zup",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "project_owned",
+      "source": "D:\\dev\\roguelancer_ASSET_INTEGRATION\\Content\\SHIPS\\scimitar\\Scimitar2.fbx",
+      "source_sha256": "16d0520ae3b66edf58bf21ecf74c0df38f63d4f3096a651cc571d13c5d825ddf",
+      "dimensions_m": [
+        1.712,
+        3.669,
+        0.952
+      ],
+      "roles": [
+        "calibration"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 4197 -> 4197; textures 0%"
+    },
+    {
+      "id": "arch_panels02",
+      "display_name": "Architecture panels pack 02",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/arch_panels02/arch_panels02",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi+Architecture+Panels+Pack+02+Free\\Sci-Fi Architecture Panels Pack 02 Free.fbx",
+      "source_sha256": "7bda474feebf10ee94380136d722a261ba0df2948226031398ee120489add849",
+      "dimensions_m": [
+        3.001,
+        0.204,
+        1.703
+      ],
+      "roles": [
+        "modular",
+        "wall_panel"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 67743 -> 39999; textures 0%"
+    },
+    {
+      "id": "corridor_corner",
+      "display_name": "Corridor starter: corner",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "game",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/corridor_corner/corridor_corner",
+      "scale": 0.01,
+      "sampler": "point",
+      "license_status": "verified_readme_free_commercial",
+      "source": "NEWASSETS\\Free_SciFi_Corridor_Starter_FBX\\SciFi_Corridor_Starter.fbx",
+      "source_sha256": "67cfcda1cb24af5a92f6e86f8c0963f69f9a3a038ab4a908048cae1dbcad0aad",
+      "dimensions_m": [
+        4.0,
+        4.0,
+        3.8
+      ],
+      "roles": [
+        "prison",
+        "station_corridor",
+        "modular"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 516 -> 516; textures 100%"
+    },
+    {
+      "id": "corridor_dead_end",
+      "display_name": "Corridor starter: dead end",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "game",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/corridor_dead_end/corridor_dead_end",
+      "scale": 0.01,
+      "sampler": "point",
+      "license_status": "verified_readme_free_commercial",
+      "source": "NEWASSETS\\Free_SciFi_Corridor_Starter_FBX\\SciFi_Corridor_Starter.fbx",
+      "source_sha256": "67cfcda1cb24af5a92f6e86f8c0963f69f9a3a038ab4a908048cae1dbcad0aad",
+      "dimensions_m": [
+        4.0,
+        4.0,
+        3.8
+      ],
+      "roles": [
+        "prison",
+        "station_corridor",
+        "modular"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 420 -> 420; textures 100%"
+    },
+    {
+      "id": "corridor_door",
+      "display_name": "Corridor starter: door",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "game",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/corridor_door/corridor_door",
+      "scale": 0.01,
+      "sampler": "point",
+      "license_status": "verified_readme_free_commercial",
+      "source": "NEWASSETS\\Free_SciFi_Corridor_Starter_FBX\\SciFi_Corridor_Starter.fbx",
+      "source_sha256": "67cfcda1cb24af5a92f6e86f8c0963f69f9a3a038ab4a908048cae1dbcad0aad",
+      "dimensions_m": [
+        4.0,
+        4.0,
+        3.8
+      ],
+      "roles": [
+        "prison",
+        "station_corridor",
+        "modular"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 916 -> 916; textures 100%"
+    },
+    {
+      "id": "corridor_straight",
+      "display_name": "Corridor starter: straight",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "game",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/corridor_straight/corridor_straight",
+      "scale": 0.01,
+      "sampler": "point",
+      "license_status": "verified_readme_free_commercial",
+      "source": "NEWASSETS\\Free_SciFi_Corridor_Starter_FBX\\SciFi_Corridor_Starter.fbx",
+      "source_sha256": "67cfcda1cb24af5a92f6e86f8c0963f69f9a3a038ab4a908048cae1dbcad0aad",
+      "dimensions_m": [
+        4.0,
+        4.0,
+        3.8
+      ],
+      "roles": [
+        "prison",
+        "station_corridor",
+        "modular"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 488 -> 488; textures 100%"
+    },
+    {
+      "id": "doorkit_g07_01",
+      "display_name": "Door kit G07-01",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/doorkit_g07_01/doorkit_g07_01",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi+Door+Kit+Vol+01+Free\\Sci-Fi Door Kit Vol 01 Free.fbx",
+      "source_sha256": "0d6c43f8607ad0d80ec4745ab09b2f6063a57e80055d0bf467f4f291d32eb139",
+      "dimensions_m": [
+        6.908,
+        0.585,
+        2.351
+      ],
+      "roles": [
+        "door",
+        "prison",
+        "security_checkpoint"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 8368 -> 8364; textures 67%"
+    },
+    {
+      "id": "doorkit_g07_02",
+      "display_name": "Door kit G07-02",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/doorkit_g07_02/doorkit_g07_02",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi+Door+Kit+Vol+01+Free\\Sci-Fi Door Kit Vol 01 Free.fbx",
+      "source_sha256": "0d6c43f8607ad0d80ec4745ab09b2f6063a57e80055d0bf467f4f291d32eb139",
+      "dimensions_m": [
+        6.908,
+        0.585,
+        2.163
+      ],
+      "roles": [
+        "door",
+        "prison",
+        "security_checkpoint"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 8368 -> 8364; textures 67%"
+    },
+    {
+      "id": "doorkit_g07_03",
+      "display_name": "Door kit G07-03",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/doorkit_g07_03/doorkit_g07_03",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi+Door+Kit+Vol+01+Free\\Sci-Fi Door Kit Vol 01 Free.fbx",
+      "source_sha256": "0d6c43f8607ad0d80ec4745ab09b2f6063a57e80055d0bf467f4f291d32eb139",
+      "dimensions_m": [
+        2.366,
+        0.454,
+        4.515
+      ],
+      "roles": [
+        "door",
+        "prison",
+        "security_checkpoint"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 18848 -> 18848; textures 80%"
+    },
+    {
+      "id": "doorkit_g07_04",
+      "display_name": "Door kit G07-04",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/doorkit_g07_04/doorkit_g07_04",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi+Door+Kit+Vol+01+Free\\Sci-Fi Door Kit Vol 01 Free.fbx",
+      "source_sha256": "0d6c43f8607ad0d80ec4745ab09b2f6063a57e80055d0bf467f4f291d32eb139",
+      "dimensions_m": [
+        2.366,
+        0.454,
+        4.515
+      ],
+      "roles": [
+        "door",
+        "prison",
+        "security_checkpoint"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 18848 -> 18848; textures 80%"
+    },
+    {
+      "id": "doorkit_g07_05",
+      "display_name": "Door kit G07-05",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/doorkit_g07_05/doorkit_g07_05",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi+Door+Kit+Vol+01+Free\\Sci-Fi Door Kit Vol 01 Free.fbx",
+      "source_sha256": "0d6c43f8607ad0d80ec4745ab09b2f6063a57e80055d0bf467f4f291d32eb139",
+      "dimensions_m": [
+        9.845,
+        1.798,
+        5.108
+      ],
+      "roles": [
+        "door",
+        "prison",
+        "security_checkpoint"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 7140 -> 7140; textures 33%"
+    },
+    {
+      "id": "garage_bay",
+      "display_name": "Sci-fi garage bay",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/garage_bay/garage_bay",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\scifi+garage.glb",
+      "source_sha256": "e5036d0ae2191df76983afa26a4c8e531aa0e9f2e7a7b6ff3b830ca85a7b8b55",
+      "dimensions_m": [
+        6.699,
+        8.074,
+        3.37
+      ],
+      "roles": [
+        "hangar",
+        "maintenance",
+        "escape_hangar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 6353 -> 6353; textures 100%"
+    },
+    {
+      "id": "prop_door",
+      "display_name": "Asset pack: door",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/prop_door/prop_door",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        1.1,
+        4.258,
+        3.36
+      ],
+      "roles": [
+        "door",
+        "prison_cell_door"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 3565 -> 3565; textures 100%"
+    },
+    {
+      "id": "prop_hatch",
+      "display_name": "Asset pack: hatch",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/prop_hatch/prop_hatch",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        1.18,
+        1.18,
+        0.154
+      ],
+      "roles": [
+        "maintenance_access",
+        "floor_hatch"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1983 -> 1983; textures 100%"
+    },
+    {
+      "id": "scifi07_a01",
+      "display_name": "Sci-Fi 07 module A_01_01",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a01/scifi07_a01",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        8.699,
+        2.903,
+        1.531
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1568 -> 1568; textures 100%"
+    },
+    {
+      "id": "scifi07_a02",
+      "display_name": "Sci-Fi 07 module A_01_02",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a02/scifi07_a02",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        0.853,
+        0.152,
+        0.774
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1456 -> 1456; textures 50%"
+    },
+    {
+      "id": "scifi07_a03",
+      "display_name": "Sci-Fi 07 module A_01_03",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a03/scifi07_a03",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        0.853,
+        0.152,
+        0.774
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1456 -> 1456; textures 50%"
+    },
+    {
+      "id": "scifi07_a04",
+      "display_name": "Sci-Fi 07 module A_01_04",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a04/scifi07_a04",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        8.08,
+        2.885,
+        1.609
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 9464 -> 9464; textures 100%"
+    },
+    {
+      "id": "scifi07_a07",
+      "display_name": "Sci-Fi 07 module A_01_07",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a07/scifi07_a07",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        0.853,
+        0.152,
+        0.774
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1456 -> 1456; textures 50%"
+    },
+    {
+      "id": "scifi07_a08",
+      "display_name": "Sci-Fi 07 module A_01_08",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a08/scifi07_a08",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        0.853,
+        0.152,
+        0.774
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1456 -> 1456; textures 50%"
+    },
+    {
+      "id": "scifi07_a09",
+      "display_name": "Sci-Fi 07 module A_01_09",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a09/scifi07_a09",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        8.08,
+        2.885,
+        1.609
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 9464 -> 9464; textures 100%"
+    },
+    {
+      "id": "scifi07_a10",
+      "display_name": "Sci-Fi 07 module A_01_10",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a10/scifi07_a10",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        8.699,
+        2.903,
+        1.531
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1568 -> 1568; textures 100%"
+    },
+    {
+      "id": "scifi07_a11",
+      "display_name": "Sci-Fi 07 module A_01_11",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a11/scifi07_a11",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        8.999,
+        2.572,
+        1.723
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 12016 -> 12016; textures 100%"
+    },
+    {
+      "id": "scifi07_a12",
+      "display_name": "Sci-Fi 07 module A_01_12",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a12/scifi07_a12",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        9.0,
+        2.792,
+        0.74
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 16764 -> 16764; textures 100%"
+    },
+    {
+      "id": "scifi07_a13",
+      "display_name": "Sci-Fi 07 module A_01_13",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a13/scifi07_a13",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        9.0,
+        2.792,
+        0.74
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 16764 -> 16764; textures 100%"
+    },
+    {
+      "id": "scifi07_a14",
+      "display_name": "Sci-Fi 07 module A_01_14",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a14/scifi07_a14",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        8.999,
+        2.572,
+        1.723
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 12016 -> 12016; textures 100%"
+    },
+    {
+      "id": "scifi07_a15",
+      "display_name": "Sci-Fi 07 module A_01_15",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a15/scifi07_a15",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        9.0,
+        2.001,
+        0.821
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 78091 -> 29999; textures 50%"
+    },
+    {
+      "id": "scifi07_a16",
+      "display_name": "Sci-Fi 07 module A_01_16",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a16/scifi07_a16",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        9.001,
+        2.7,
+        0.761
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 25300 -> 25300; textures 100%"
+    },
+    {
+      "id": "scifi07_a17",
+      "display_name": "Sci-Fi 07 module A_01_17",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/scifi07_a17/scifi07_a17",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Sci-Fi_07_Free\\Sci-Fi_07_Free.fbx",
+      "source_sha256": "f845c82454eeaa7366aae46c7c2a5c4505e592d9aafc3ea11ededb6dc1f69945",
+      "dimensions_m": [
+        9.001,
+        2.7,
+        0.761
+      ],
+      "roles": [
+        "modular",
+        "hangar",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 25300 -> 25300; textures 100%"
+    },
+    {
+      "id": "wallpack_bar",
+      "display_name": "Wall pack: Bar",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/wallpack_bar/wallpack_bar",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SciFi_Wall_Pack\\Bar\\Bar.fbx",
+      "source_sha256": "89091be28c7511e2f89abf5e1e95676d0e4ba951a7ff5902d616b7f73d0a27af",
+      "dimensions_m": [
+        0.4,
+        4.112,
+        0.4
+      ],
+      "roles": [
+        "prison",
+        "modular",
+        "station_corridor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 234 -> 234; textures 100%"
+    },
+    {
+      "id": "wallpack_ceiling",
+      "display_name": "Wall pack: Ceiling",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/wallpack_ceiling/wallpack_ceiling",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SciFi_Wall_Pack\\Ceiling\\Ceiling.fbx",
+      "source_sha256": "fb80fb6d3aa836b769e4a1ec82528ae7a2fd49481ae629d708c05c1c3ace6a9b",
+      "dimensions_m": [
+        4.112,
+        4.112,
+        0.457
+      ],
+      "roles": [
+        "prison",
+        "modular",
+        "station_corridor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 316 -> 316; textures 100%"
+    },
+    {
+      "id": "wallpack_corner",
+      "display_name": "Wall pack: Corner",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/wallpack_corner/wallpack_corner",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SciFi_Wall_Pack\\Corner\\Corner.fbx",
+      "source_sha256": "6d088106401241375352b9d76534b46797e6d68a77143de2b5ae0e3ef1e76b90",
+      "dimensions_m": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "roles": [
+        "prison",
+        "modular",
+        "station_corridor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 108 -> 108; textures 100%"
+    },
+    {
+      "id": "wallpack_pillar",
+      "display_name": "Wall pack: Pillar",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/wallpack_pillar/wallpack_pillar",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SciFi_Wall_Pack\\Pillar\\Pillar.fbx",
+      "source_sha256": "068a928033ecc733a010decea837442f35d6561e882b32b1e4a10523d64d5c6e",
+      "dimensions_m": [
+        0.651,
+        0.651,
+        2.056
+      ],
+      "roles": [
+        "prison",
+        "modular",
+        "station_corridor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 920 -> 920; textures 0%"
+    },
+    {
+      "id": "wallpack_wall",
+      "display_name": "Wall pack: Wall",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/wallpack_wall/wallpack_wall",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SciFi_Wall_Pack\\Wall\\Wall.fbx",
+      "source_sha256": "67504805eaaf964f2fc3f925cacaebc71efc2985a3b00e57561f9f0779b37635",
+      "dimensions_m": [
+        0.4,
+        4.0,
+        2.056
+      ],
+      "roles": [
+        "prison",
+        "modular",
+        "station_corridor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1808 -> 1808; textures 0%"
+    },
+    {
+      "id": "wallpack_walldoor",
+      "display_name": "Wall pack: WallDoor",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/wallpack_walldoor/wallpack_walldoor",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SciFi_Wall_Pack\\WallDoor\\WallDoor.fbx",
+      "source_sha256": "c0d75d977485cc73afd0b0b31f36d2c82f8eaa0b702d1db72e91c7f5c8307a07",
+      "dimensions_m": [
+        0.487,
+        4.0,
+        2.056
+      ],
+      "roles": [
+        "prison",
+        "modular",
+        "station_corridor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 2976 -> 2976; textures 100%"
+    },
+    {
+      "id": "wallpack_wallwindow",
+      "display_name": "Wall pack: WallWindow",
+      "category": "Interiors/Architecture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/ARCHITECTURE/wallpack_wallwindow/wallpack_wallwindow",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SciFi_Wall_Pack\\WallWindow\\WallWindow.fbx",
+      "source_sha256": "c4b9e0df382e25c1e0f0a0d3a3ea26f793a7232012368c77ea5067e55b4c5669",
+      "dimensions_m": [
+        0.4,
+        4.0,
+        2.056
+      ],
+      "roles": [
+        "prison",
+        "modular",
+        "station_corridor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1392 -> 1392; textures 100%"
+    },
+    {
+      "id": "chair_1",
+      "display_name": "Chair collection #1",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_1/chair_1",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.696,
+        0.687,
+        0.948
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 206258 -> 12000; textures 100%"
+    },
+    {
+      "id": "chair_2",
+      "display_name": "Chair collection #2",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_2/chair_2",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.703,
+        0.855,
+        0.949
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 245668 -> 12000; textures 100%"
+    },
+    {
+      "id": "chair_3",
+      "display_name": "Chair collection #3",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_3/chair_3",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.646,
+        0.646,
+        0.948
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 192878 -> 12000; textures 100%"
+    },
+    {
+      "id": "chair_4",
+      "display_name": "Chair collection #4",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_4/chair_4",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.73,
+        0.72,
+        0.949
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 203378 -> 12000; textures 100%"
+    },
+    {
+      "id": "chair_5",
+      "display_name": "Chair collection #5",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_5/chair_5",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.667,
+        0.694,
+        0.947
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 181130 -> 11998; textures 100%"
+    },
+    {
+      "id": "chair_6",
+      "display_name": "Chair collection #6",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_6/chair_6",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.696,
+        0.759,
+        0.949
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 190014 -> 12000; textures 100%"
+    },
+    {
+      "id": "chair_7",
+      "display_name": "Chair collection #7",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_7/chair_7",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.727,
+        0.899,
+        0.949
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 289186 -> 12000; textures 100%"
+    },
+    {
+      "id": "chair_8",
+      "display_name": "Chair collection #8",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/chair_8/chair_8",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi-chairs-tripo-collection\\source\\sci-fi chairs collection.glb",
+      "source_sha256": "f32079eaa1b03f95f24a6e2a6eadcacd0e2bc1243fafb6cf180dcece432c45e1",
+      "dimensions_m": [
+        0.584,
+        0.68,
+        0.949
+      ],
+      "roles": [
+        "seating",
+        "bridge",
+        "bar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 203886 -> 12000; textures 100%"
+    },
+    {
+      "id": "interrogation_chair",
+      "display_name": "Interrogation chair",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/interrogation_chair/interrogation_chair",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\chair+-+model+sci-fi+2.fbx",
+      "source_sha256": "18acbfd29682315c99dbeb213dd1a8bc4ae435b335cd1a77fc2c6b34a0ef9fc6",
+      "dimensions_m": [
+        1.151,
+        1.199,
+        2.2
+      ],
+      "roles": [
+        "prison",
+        "interrogation",
+        "medical"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 54896 -> 30000; textures 40%"
+    },
+    {
+      "id": "plant_capsule",
+      "display_name": "Plant capsule",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/plant_capsule/plant_capsule",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "ASSET2_EXTRACT\\sci-fi-plant-capsule_source_PlantCapsule_Substance.zip\\PlantCapsule_Substance.gltf",
+      "source_sha256": "9b3083245bcf782df06d2c4c79fb23c2e34a5c8de31fd64c1f077ac92f28a88b",
+      "dimensions_m": [
+        0.779,
+        0.776,
+        1.4
+      ],
+      "roles": [
+        "lab",
+        "decor"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 32358 -> 32358; textures 100%"
+    },
+    {
+      "id": "prop_bed",
+      "display_name": "Asset pack: bed",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/prop_bed/prop_bed",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        2.592,
+        4.081,
+        3.301
+      ],
+      "roles": [
+        "prison_bed",
+        "crew_quarters"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 3460 -> 3460; textures 100%"
+    },
+    {
+      "id": "prop_desk_01",
+      "display_name": "Asset pack: desk 01",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/prop_desk_01/prop_desk_01",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.727,
+        1.347,
+        1.552
+      ],
+      "roles": [
+        "security_desk",
+        "terminal"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 2084 -> 2084; textures 100%"
+    },
+    {
+      "id": "prop_desk_02",
+      "display_name": "Asset pack: desk 02",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/prop_desk_02/prop_desk_02",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.881,
+        1.618,
+        1.153
+      ],
+      "roles": [
+        "security_desk",
+        "terminal"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 2082 -> 2082; textures 100%"
+    },
+    {
+      "id": "prop_trash",
+      "display_name": "Asset pack: trash",
+      "category": "Interiors/Furniture",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/FURNITURE/prop_trash/prop_trash",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.647,
+        0.54,
+        0.97
+      ],
+      "roles": [
+        "clutter"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 793 -> 793; textures 100%"
+    },
+    {
+      "id": "crate_scifi",
+      "display_name": "Game-ready sci-fi crate",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/crate_scifi/crate_scifi",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "ASSET2_EXTRACT\\Sci-Fi_Crate.7z\\Sci-Fi Crate\\Game-Ready Sci-Fi Crate.glb",
+      "source_sha256": "aa7a364376f5935daca671697fad06f7508f13e65a8c3ef9d15dd80d6f124ce1",
+      "dimensions_m": [
+        1.796,
+        2.797,
+        1.4
+      ],
+      "roles": [
+        "storage",
+        "cargo_crate",
+        "obstacle"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 108 -> 108; textures 100%"
+    },
+    {
+      "id": "prop_bottle",
+      "display_name": "Asset pack: bottle",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_bottle/prop_bottle",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.259,
+        0.259,
+        0.692
+      ],
+      "roles": [
+        "gas_cylinder",
+        "obstacle"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1430 -> 1430; textures 100%"
+    },
+    {
+      "id": "prop_box",
+      "display_name": "Asset pack: box",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_box/prop_box",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.391,
+        0.391,
+        0.391
+      ],
+      "roles": [
+        "storage",
+        "obstacle"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 4424 -> 4424; textures 100%"
+    },
+    {
+      "id": "prop_box_01",
+      "display_name": "Asset pack: box 01",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_box_01/prop_box_01",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.897,
+        0.897,
+        0.878
+      ],
+      "roles": [
+        "storage",
+        "obstacle"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1230 -> 1230; textures 100%"
+    },
+    {
+      "id": "prop_cart",
+      "display_name": "Asset pack: cart",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_cart/prop_cart",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        1.92,
+        2.761,
+        1.507
+      ],
+      "roles": [
+        "storage",
+        "hangar"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 2986 -> 2986; textures 100%"
+    },
+    {
+      "id": "prop_cuve",
+      "display_name": "Asset pack: cuve",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_cuve/prop_cuve",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        1.731,
+        3.309,
+        3.696
+      ],
+      "roles": [
+        "machinery",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 4088 -> 4088; textures 100%"
+    },
+    {
+      "id": "prop_ladder",
+      "display_name": "Asset pack: ladder",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_ladder/prop_ladder",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.609,
+        0.756,
+        4.5
+      ],
+      "roles": [
+        "maintenance_access"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 11312 -> 11312; textures 100%"
+    },
+    {
+      "id": "prop_laver",
+      "display_name": "Asset pack: laver",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_laver/prop_laver",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.11,
+        0.381,
+        0.554
+      ],
+      "roles": [
+        "machinery",
+        "control_lever"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1056 -> 1056; textures 100%"
+    },
+    {
+      "id": "prop_robot",
+      "display_name": "Asset pack: robot",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_robot/prop_robot",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.596,
+        1.011,
+        2.522
+      ],
+      "roles": [
+        "maintenance_robot",
+        "machinery"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 4426 -> 4426; textures 100%"
+    },
+    {
+      "id": "prop_storage_box",
+      "display_name": "Asset pack: storage box",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_storage_box/prop_storage_box",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.814,
+        1.026,
+        0.453
+      ],
+      "roles": [
+        "storage"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 570 -> 570; textures 100%"
+    },
+    {
+      "id": "prop_storage_high",
+      "display_name": "Asset pack: storage high",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_storage_high/prop_storage_high",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.964,
+        1.008,
+        1.732
+      ],
+      "roles": [
+        "storage",
+        "shelving"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1768 -> 1768; textures 100%"
+    },
+    {
+      "id": "prop_storage_long",
+      "display_name": "Asset pack: storage long",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_storage_long/prop_storage_long",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.35,
+        2.329,
+        0.485
+      ],
+      "roles": [
+        "storage"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 430 -> 430; textures 100%"
+    },
+    {
+      "id": "prop_tube",
+      "display_name": "Asset pack: tube",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/prop_tube/prop_tube",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        1.207,
+        1.188,
+        2.69
+      ],
+      "roles": [
+        "stasis_tube",
+        "lab"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 7518 -> 7518; textures 100%"
+    },
+    {
+      "id": "workshop_module",
+      "display_name": "Workshop module (EndlessJourney)",
+      "category": "Interiors/Industrial",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/INDUSTRIAL/workshop_module/workshop_module",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\EndlessJourneyFBX\\EndlessJourneyFBX.fbx",
+      "source_sha256": "b034575a840fa6d32c8e4f49690973debc478d1a535a4830238e36aab0d55bd8",
+      "dimensions_m": [
+        6.308,
+        5.397,
+        3.134
+      ],
+      "roles": [
+        "hangar",
+        "workshop",
+        "maintenance"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 8580546 -> 149869; textures 7%"
+    },
+    {
+      "id": "prop_neon",
+      "display_name": "Asset pack: Neon",
+      "category": "Interiors/Lighting",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/INTERIORS/LIGHTING/prop_neon/prop_neon",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\SCIFI_ASSET_PACK\\ASSET_PACK\\sci_fi_asset_pack.blend",
+      "source_sha256": "35d0a26570f95faeaa42630e4ff6c0f35becb0e94a42a435fd44dd4cd5dca144",
+      "dimensions_m": [
+        0.229,
+        1.0,
+        0.2
+      ],
+      "roles": [
+        "lighting_fixture"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 332 -> 332; textures 100%"
+    },
+    {
+      "id": "alien_worlds_kit",
+      "display_name": "Low-poly alien worlds kit (Syoma Pozdeev)",
+      "category": "Planetary/Future",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/PLANETARY/FUTURE/alien_worlds_kit/alien_worlds_kit",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "attribution_requested_author_readme",
+      "source": "ASSET2_EXTRACT\\Free_Demo_of_Low_Poly_Space_Alien_Worlds_3D_Asset_Pack_fbx.zip\\Free Demo of Low Poly Space Alien Worlds 3D Asset Pack.fbx",
+      "source_sha256": "f035cd23fb6c1b921084c21cce8ee8bfef9aa467705d51da01026728e8da101c",
+      "dimensions_m": [
+        35.097,
+        35.46,
+        12.32
+      ],
+      "roles": [
+        "planetary_future"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 12968 -> 12968; textures 100%"
+    },
+    {
+      "id": "electronic_tower",
+      "display_name": "Electronic tower",
+      "category": "Planetary/Future",
+      "render_profile": "interior",
+      "content_root": "local",
+      "asset": "ASSET2/PLANETARY/FUTURE/electronic_tower/electronic_tower",
+      "scale": 0.01,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\electronictower.fbx",
+      "source_sha256": "ec7e50db2b9cbc7741a23700b2d57ee532b2f9abb9fdd2edd1f18a4a76918749",
+      "dimensions_m": [
+        1.432,
+        1.18,
+        2.825
+      ],
+      "roles": [
+        "planetary_future",
+        "machinery"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 42066 -> 42066; textures 0%"
+    },
+    {
+      "id": "harbinger_cruiser",
+      "display_name": "Harbinger battle cruiser",
+      "category": "Ships/Capital",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/CAPITAL/harbinger_cruiser/harbinger_cruiser",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\dss-harbinger-battle-cruiser\\source\\harb.fbx",
+      "source_sha256": "80e06a54ac0933a60b8d470d43a01a318d71ca28d3ac395449abdba1eace5be6",
+      "dimensions_m": [
+        188.894,
+        420.0,
+        137.288
+      ],
+      "roles": [
+        "capital_ship",
+        "battleship"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 73373 -> 73373; textures 0%"
+    },
+    {
+      "id": "zvezda_corvette",
+      "display_name": "Zvezda long-range corvette",
+      "category": "Ships/Capital",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/CAPITAL/zvezda_corvette/zvezda_corvette",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "ASSET2_EXTRACT\\spaceship-pak-da-k-tu-1600-zvezda_source_astra.zip\\astra.obj",
+      "source_sha256": "61234653fc07edabba1426ab3c21155a6b374914163bfd4f29166f67fceaa383",
+      "dimensions_m": [
+        45.309,
+        70.0,
+        10.956
+      ],
+      "roles": [
+        "military",
+        "police_cruiser",
+        "pirate_transport_candidate"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 177532 -> 79999; textures 100%"
+    },
+    {
+      "id": "class3_fighter",
+      "display_name": "Class-3 fighter",
+      "category": "Ships/Fighters",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/FIGHTERS/class3_fighter/class3_fighter",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\class-3-fighter-spaceship-hodbin-free-model\\source\\spaceship.fbx",
+      "source_sha256": "799164e17bc92d43f4e6d6e4b7a258f86b43cc5ea03e0a7a6a035be80a16ef3b",
+      "dimensions_m": [
+        8.918,
+        17.0,
+        4.462
+      ],
+      "roles": [
+        "escape_ship_candidate",
+        "police_fighter",
+        "pirate_fighter"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 100188 -> 59999; textures 100%"
+    },
+    {
+      "id": "gemi_interceptor",
+      "display_name": "Gemi interceptor (CB-1)",
+      "category": "Ships/Fighters",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/FIGHTERS/gemi_interceptor/gemi_interceptor",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\spaceship-cb1\\source\\gemi_sketchfab.fbx",
+      "source_sha256": "63a64e45d6ab96d9b4b5ec7fa0cf390be12e87cdd82d209ae2a4f7eea22310c6",
+      "dimensions_m": [
+        19.055,
+        22.0,
+        4.447
+      ],
+      "roles": [
+        "police_fighter",
+        "military_fighter"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 137036 -> 59999; textures 100%"
+    },
+    {
+      "id": "light_fighter",
+      "display_name": "Light fighter (black delta)",
+      "category": "Ships/Fighters",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/FIGHTERS/light_fighter/light_fighter",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\light-fighter-spaceship-free\\source\\spaceship_3.fbx",
+      "source_sha256": "d7151b4688515b0e722b56c190af7e349f8b2fad21f3ac787eae385e84cf177f",
+      "dimensions_m": [
+        14.0,
+        12.294,
+        3.182
+      ],
+      "roles": [
+        "escape_ship_candidate",
+        "civilian_fighter",
+        "pirate_fighter"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 72677 -> 39999; textures 100%"
+    },
+    {
+      "id": "raptor_fighter",
+      "display_name": "Weathered swept-wing fighter",
+      "category": "Ships/Fighters",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/FIGHTERS/raptor_fighter/raptor_fighter",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\futuristic-sci-fi-spaceship\\source\\Spaceship.fbx",
+      "source_sha256": "638358128b8d3734cdc273c4eafca9cc4f938663cca14a1e089373aadcdd00ae",
+      "dimensions_m": [
+        16.0,
+        11.977,
+        7.921
+      ],
+      "roles": [
+        "escape_ship_candidate",
+        "civilian_fighter",
+        "pirate_fighter"
+      ],
+      "proposed_replacement_for": "SHIPS/WARTHOG/warthog (missing in repo; Configuration/models/warthog.json)",
+      "notes": "tris 83886 -> 59994; textures 100%"
+    },
+    {
+      "id": "heavy_hauler",
+      "display_name": "Heavy hauler (twin-hull)",
+      "category": "Ships/Industrial",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/INDUSTRIAL/heavy_hauler/heavy_hauler",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\FBX (1)\\FBX\\Spaceship.fbx",
+      "source_sha256": "a57c7f000f907b1965086033277cda054f455e730076d73c91983d6d0944870f",
+      "dimensions_m": [
+        26.427,
+        32.0,
+        15.302
+      ],
+      "roles": [
+        "pirate_transport_candidate",
+        "industrial",
+        "cargo_transport"
+      ],
+      "proposed_replacement_for": "MODELS/wreck (missing in repo; derelict hulk used by DerelictSite)",
+      "notes": "tris 1037812 -> 119999; textures 50%"
+    },
+    {
+      "id": "salvage_tug",
+      "display_name": "Salvage tug",
+      "category": "Ships/Industrial",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/INDUSTRIAL/salvage_tug/salvage_tug",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\Ship_Tug.fbx",
+      "source_sha256": "5daffa597bf705fc7298088f2f51a7759e185d360cc26cfbb6dde3ff14d7e2da",
+      "dimensions_m": [
+        17.177,
+        28.0,
+        15.052
+      ],
+      "roles": [
+        "pirate_transport_candidate",
+        "industrial_tug",
+        "mining"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 1632205 -> 119998; textures 90%"
+    },
+    {
+      "id": "ship1_runabout",
+      "display_name": "Runabout (ship1.blend)",
+      "category": "Ships/Transports",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/TRANSPORTS/ship1_runabout/ship1_runabout",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\ship1.blend",
+      "source_sha256": "36d31f7e12be36dc5c872dc0fe264a0a32d9697a33725c825c9dc3a2cbd26c89",
+      "dimensions_m": [
+        10.083,
+        12.0,
+        4.692
+      ],
+      "roles": [
+        "escape_ship_candidate",
+        "personal_transport"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 26706 -> 26699; textures 12%"
+    },
+    {
+      "id": "storage_freighter",
+      "display_name": "Storage freighter",
+      "category": "Ships/Transports",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/TRANSPORTS/storage_freighter/storage_freighter",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\spaceship-cargo\\source\\storage_ship_sketchfab.fbx",
+      "source_sha256": "58fcd16d1d4c547f5e7167c432841d19238006413c7aa585f31e05322f4bf401",
+      "dimensions_m": [
+        31.089,
+        45.0,
+        9.974
+      ],
+      "roles": [
+        "pirate_transport_candidate",
+        "cargo_transport",
+        "civilian_traffic"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 53380 -> 53380; textures 100%"
+    },
+    {
+      "id": "t42_shuttle",
+      "display_name": "T42 personal shuttle",
+      "category": "Ships/Transports",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/TRANSPORTS/t42_shuttle/t42_shuttle",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\spaceship\\source\\SpaceShip_SketchFab_00.glb",
+      "source_sha256": "d47c9108e150887b0c70bd9bf082003da953b1298d4597fe78e2858842ea66f4",
+      "dimensions_m": [
+        6.172,
+        12.0,
+        5.492
+      ],
+      "roles": [
+        "escape_ship_candidate",
+        "personal_transport",
+        "civilian_traffic"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 36328 -> 36324; textures 100%"
+    },
+    {
+      "id": "transport_35x",
+      "display_name": "Transport 35X",
+      "category": "Ships/Transports",
+      "render_profile": "ship",
+      "content_root": "local",
+      "asset": "ASSET2/SHIPS/TRANSPORTS/transport_35x/transport_35x",
+      "scale": 0.245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\resource+files\\resource file\\spaceship-transport35X.fbx",
+      "source_sha256": "1848272fa9d5a721d203c3a3c19cd464c19c8c8ee26ce0798129713659b4103c",
+      "dimensions_m": [
+        38.0,
+        36.489,
+        13.159
+      ],
+      "roles": [
+        "pirate_transport_candidate",
+        "cargo_transport"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 10014 -> 10014; textures 100%"
+    },
+    {
+      "id": "construction_sites",
+      "display_name": "Construction site blocks",
+      "category": "Stations",
+      "render_profile": "station",
+      "content_root": "local",
+      "asset": "ASSET2/STATIONS/construction_sites/construction_sites",
+      "scale": 0.0245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sci-fi_blocks_\\sci-fi_blocks.fbx",
+      "source_sha256": "c698633fb2a635900a6edb268a8933a7a33ae7ab9237a9bdafe504ebde5c03ac",
+      "dimensions_m": [
+        83.527,
+        29.154,
+        37.538
+      ],
+      "roles": [
+        "planetary_future",
+        "station_dressing"
+      ],
+      "proposed_replacement_for": "",
+      "notes": "tris 79511 -> 79506; textures 100%"
+    },
+    {
+      "id": "spacestation7",
+      "display_name": "Procedural station 7 (baked)",
+      "category": "Stations",
+      "render_profile": "station",
+      "content_root": "local",
+      "asset": "ASSET2/STATIONS/spacestation7/spacestation7",
+      "scale": 0.0245,
+      "sampler": "linear",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\spacestation-7-procedural\\source\\p_162_Spaceship_004.blend",
+      "source_sha256": "c3262ad393e9ea1c602f9f955f56bf2351fde25f69bc2109e52349a0e1e85c8e",
+      "dimensions_m": [
+        1800.0,
+        1652.392,
+        1737.799
+      ],
+      "roles": [
+        "station",
+        "outpost"
+      ],
+      "proposed_replacement_for": "STATIONS/STATION1/STATION1 (missing in repo; referenced by stations 01, 04, 07, 09, 10, 13, 15, 19)",
+      "notes": "tris 199475 -> 199131; textures 100%"
+    }
+  ],
+  "skyboxes": [
+    {
+      "id": "sky_milky_way",
+      "display_name": "Skybox: milky way",
+      "category": "Environments/Skyboxes",
+      "render_profile": "skybox",
+      "content_root": "local",
+      "asset": "ASSET2/ENVIRONMENTS/SKYBOXES/sky_milky_way",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\milky-way-skybox-hdri-panorama/textures/Milky way 4k HDRI_0.png",
+      "source_sha256": "e89f52135568e8b4e2af4495c41b53413703009cd89262b91ddb08c5e04917e9",
+      "notes": "3840x2160 -> 4096x2048 equirect, seam cross-faded"
+    },
+    {
+      "id": "sky_nebula_blue",
+      "display_name": "Skybox: nebula blue",
+      "category": "Environments/Skyboxes",
+      "render_profile": "skybox",
+      "content_root": "local",
+      "asset": "ASSET2/ENVIRONMENTS/SKYBOXES/sky_nebula_blue",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sky-dome-nebula-and-stars-space-hdri/textures/nebula 1_2.png",
+      "source_sha256": "dba8b0c5d470e03a2448cc08f0e9d74cb3922db173e1b2d6a3e59537c7e1422a",
+      "notes": "3840x2160 -> 4096x2048 equirect, seam cross-faded"
+    },
+    {
+      "id": "sky_nebula_dark",
+      "display_name": "Skybox: nebula dark",
+      "category": "Environments/Skyboxes",
+      "render_profile": "skybox",
+      "content_root": "local",
+      "asset": "ASSET2/ENVIRONMENTS/SKYBOXES/sky_nebula_dark",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sky-dome-nebula-and-stars-space-hdri/textures/nebula 2_1.png",
+      "source_sha256": "b4a31904e09ac6748b1a7d76a2169e83620c95c53eacbafebff41326b3492e0c",
+      "notes": "3840x2160 -> 4096x2048 equirect, seam cross-faded"
+    },
+    {
+      "id": "sky_nebula_deep",
+      "display_name": "Skybox: nebula deep",
+      "category": "Environments/Skyboxes",
+      "render_profile": "skybox",
+      "content_root": "local",
+      "asset": "ASSET2/ENVIRONMENTS/SKYBOXES/sky_nebula_deep",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\space-nebula-hdri-panorama-360-skydome/textures/Nebula 1 4k_0.png",
+      "source_sha256": "ddb5f9e1752ff150899920c43e1a753f26d4d0a71ce240d7c292b619e90f92a7",
+      "notes": "3840x2160 -> 4096x2048 equirect, seam cross-faded"
+    },
+    {
+      "id": "sky_nebula_red",
+      "display_name": "Skybox: nebula red",
+      "category": "Environments/Skyboxes",
+      "render_profile": "skybox",
+      "content_root": "local",
+      "asset": "ASSET2/ENVIRONMENTS/SKYBOXES/sky_nebula_red",
+      "license_status": "pending_verification",
+      "source": "NEWASSETS\\sky-dome-nebula-and-stars-space-hdri/textures/nebula 3_0.png",
+      "source_sha256": "ef26d886c5dce872541cbea45614b1126a3639c5f2ee3c47e82637d5aaa278cc",
+      "notes": "3840x2160 -> 4096x2048 equirect, seam cross-faded"
+    }
+  ],
+  "quarantined": [
+    {
+      "id": "cyberpunk_block",
+      "asset": "ASSET2/PLANETARY/FUTURE/cyberpunk_block/cyberpunk_block",
+      "reason": "shared[0] VB has no Normal element (15760 vertices)"
+    },
+    {
+      "id": "highdetail_gunship",
+      "asset": "ASSET2/SHIPS/CAPITAL/highdetail_gunship/highdetail_gunship",
+      "reason": "shared[1] reader BAD(2097130)"
+    }
+  ]
+}
