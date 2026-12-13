@@ -83,8 +83,8 @@ This is the current development direction (owner's STORY2 brief), not a prohibit
 | Phase | Scope | Status |
 |---|---|---|
 | STORY1 | Detention facility and Adam's first dwelling | **Accepted** (`STORY1_DETENTION_FACILITY.md`) |
-| STORY2 | Adam restoration and character population | **Partial.** The infrastructure and 23-NPC population are done and qualified with placeholder bodies. Genuine Adam, guard and prisoner models are missing (`STORY2_CHARACTER_POPULATION.md`) |
-| STORY2R1 | Genuine character remediation: drop in the owner's converted models and idles, confirm Adam, re-qualify | Proposed; waits for owner assets |
+| STORY2 | Adam restoration and character population | **Partial.** Genuine Prototype Adam is restored (from the owner's lab assets). The infrastructure and 23-NPC population are done and qualified with labelled placeholder bodies. Guard and prisoner models are missing (`STORY2_CHARACTER_POPULATION.md`) |
+| STORY2R1 | Genuine NPC remediation: drop in the owner's converted guard and prisoner models and idles, re-qualify | Proposed; waits for owner assets |
 | STORY3 | NPC behaviour, prison life and dialogue: schedules, patrols, pathfinding, interaction, branching dialogue keyed by NPC id | — |
 | STORY4 | Personal possessions, storage and trading: personal inventory, cell locker, prisoner trading and favours | — |
 | STORY5 | Character combat and non-lethal defeat: a reusable melee system (punch, kick, block, hit reaction, knockdown, subdue and arrest) | — |

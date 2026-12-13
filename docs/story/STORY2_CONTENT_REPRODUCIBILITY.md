@@ -56,6 +56,15 @@ Details are in `STORY2_CHARACTER_POPULATION.md` §8.
   * **Pushing STORY_MODE to the public `origin` would publish these files.** The owner must confirm the pack's licence before any push, or replace them with textures whose licence is known (for example CC0 from ambientCG or Poly Haven).
 * **Owner-supplied textures without recorded sources** (`stone4.png`, `p_887`, `p_79`, clouds): keep them out of Git until the owner confirms where they came from.
 
+## 4a. Adam's character assets (external, by design)
+
+Prototype Adam (`GuyWalking2.glb` plus clips, about 92 MB each and 1 GB in total) is resolved at runtime and never committed. It is Mixamo-derived content, and the repository is public. Resolution order (`ResolveStationCharacterAssetRoot`):
+1. `ROGUELANCER_WALKING_ANIMATION_ASSETS`;
+2. `Content/Characters/Prototype` beside the executable, then in the working directory;
+3. a sibling `WalkingAnimationLab/Monogame/Content` or `WalkingLabAnimation/Monogame/Content` up to 7 folders above the executable.
+
+On this machine it resolves to `D:\dev\WalkingLabAnimation\Monogame\Content`. Without it, Adam falls back to the labelled placeholder body, and the game and tests still run: the runtime tour passed 92/0 both ways.
+
 ## 5. Owner decisions needed
 
 1. **`stone4.png`:** confirm its source and licence. If it may be redistributed, commit it like its `stone*.png` siblings.

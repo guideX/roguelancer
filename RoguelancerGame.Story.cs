@@ -177,7 +177,12 @@ namespace Roguelancer {
         private void PopulateStoryFacility()
         {
             if (_storyScene == null) return;
-            _storyCharacterLibrary ??= new StoryCharacterAssetLibrary(StoryCharacterCatalog.DefaultRoots(), _stationCharacterAssets);
+            // Adam resolves from the same directory the Prototype Adam loader uses
+            // (Content/Characters/Prototype or the owner's lab content folder).
+            _storyCharacterLibrary ??= new StoryCharacterAssetLibrary(
+                StoryCharacterCatalog.DefaultRoots(),
+                _stationCharacterAssets,
+                new Dictionary<string, string> { [StoryCharacterCatalog.AdamId] = ResolveStationCharacterAssetRoot() });
             try
             {
                 _storyPopulation.Populate(_storyScene, _storyCharacterLibrary, GraphicsDevice, _stationCharacterSkinningEffect);

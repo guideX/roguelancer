@@ -4,12 +4,12 @@ Branch `STORY_MODE` · built on STORY1 `7fbe53c` (main baseline `6d19235`) · ph
 
 STORY2 adds the infrastructure that populates LNDF-04 with Liberty Navy personnel and prisoners, and places 23 identified NPCs at stable posts. It also adds a reusable on-foot character layer, a content dependency manifest, and a development character preview.
 
-**No genuine Adam, guard or prisoner model exists on this machine.**
-* Adam keeps the explicit STORY1 placeholder body.
+**Adam is restored.** The owner pointed to the WalkingAnimationLab project (`D:\dev\WalkingLabAnimation`). Its `Monogame/Content` folder holds the original Prototype Adam: `GuyWalking2.glb` plus `GuyIdle`, run, jump, backwards-walk and strafe clips. The folder appeared on 2026-12-12, after the first STORY2 search. The existing Prototype Adam resolver looked only for the `WalkingAnimationLab` spelling, so it now also accepts `WalkingLabAnimation`. Adam now renders as the genuine skinned, textured, animated model in the facility, and in the F10 station mode too.
+
+**No guard or prisoner model exists on this machine.**
 * All 23 NPCs render as **labelled role placeholder bodies**.
 * The real models appear automatically, with no code change, once the owner drops the converted GLBs at the paths in `STORY2_CHARACTER_ASSET_INVENTORY.md` §4.
-
-The genuine skinned path is qualified in the running game using two Mixamo characters found on the Desktop. They are shown only as a **dev preview**, not as Adam or as story NPCs.
+* The genuine NPC path was qualified in the running game with two Mixamo characters found on the Desktop. They are shown only as a **dev preview**, not as story NPCs.
 
 ## 1. Starting state
 
@@ -69,21 +69,21 @@ The on-foot character stack already existed (RECOVERY1 and the F10 station mode)
 * **Schedules and patrols:** a placement can be moved; markers keep their ids.
 * **Recapture:** the population is rebuilt from data on every entry.
 
-## 3. Adam restoration status: NOT RESTORED (partial)
+## 3. Adam restoration status: RESTORED
 
-* The prototype files `Content/Characters/Prototype/Models/GuyWalking2.glb`, `Animations/GuyIdle.glb`, `GuyRunning.glb` and `GuyJumping.glb` are still absent. Optional: `GuyWalkingBackwards`, `GuyStrafeLeft` and `GuyStrafeRight`.
-* Adam's look is wired: once those files exist, `StoryCharacterCatalog` resolves Adam as `GENUINE`. Until then the log names each missing file:
+| Item | Value |
+|---|---|
+| Source | `D:\dev\WalkingLabAnimation\Monogame\Content` (the owner's WalkingAnimationLab MonoGame project). Its `README.md` records that the clips are the lab's working Mixamo set; `GuyIdle*.glb` were converted there from the Mixamo FBX sources |
+| Model | `Models/GuyWalking2.glb` (92 MB, embedded walk clip) |
+| Clips used | `GuyIdle` 8.37 s, `GuyWalkingBackwards` 1.53 s, `GuyRunning` 0.67 s, `GuyStrafeLeft` 1.07 s, `GuyStrafeRight` 1.57 s, `GuyJumping` 0.90 s; all 65 channels on Adam's own skeleton |
+| How it is found | `ResolveStationCharacterAssetRoot()` (the existing RECOVERY1 resolver) now also checks the `WalkingLabAnimation` spelling beside the long-standing `WalkingAnimationLab` one. `ROGUELANCER_WALKING_ANIMATION_ASSETS` and `Content/Characters/Prototype` still work. The STORY2 catalog resolves Adam from **the same directory** (a per-definition directory in `StoryCharacterAssetLibrary`), so the player body and the `[STORY2] Adam presentation` diagnostics cannot disagree |
+| Runtime log | `[STORY1] Adam uses the shared Prototype Adam character model.` and `[STORY2] Adam presentation: GENUINE Prototype Adam (GENUINE (Adam))` |
+| HUD | `Adam (Prototype Adam model)` |
+| Evidence | `s2_01`, `s2_02`, `s2_09` and `s2_14` show the textured, skinned Adam in his white tracksuit, in his cell and in the cell block, beside placeholder guards and prisoners |
 
-  ```
-  [STORY2] Adam presentation: PLACEHOLDER (PLACEHOLDER - missing 4 file(s))
-  ```
+Not wired up in STORY2 (they belong to later phases): the lab also has `GuyStandToCroutch`, `GuyCroutchToStand`, `GuyPunching`, `GuyMultiPunch`, `GuyIdleFidgetty` and `GuyIdleObservant`, all on Adam's skeleton. `CharacterAnimationState` has no crouch or punch states, and combat is excluded from STORY2.
 
-* **Adam was not redefined.**
-  * Ty is a cartoon boy and Passive Marker Man is a mocap-suit mannequin.
-  * Neither is confirmed as Adam, and neither has idle or jump clips.
-  * Marker Man's skin uses 53 joints, against the 47 the code records for Adam.
-  * The Erika fallback is gone from disk.
-* The HUD still reads `PLACEHOLDER BODY - Adam model unavailable`.
+**Adam was not redefined.** Ty and Passive Marker Man stay dev-preview characters only. The Erika fallback was never needed.
 
 ## 4. Population
 
@@ -141,11 +141,11 @@ Adam's own placeholder is unchanged from STORY1. F7 labels each NPC `PLACEHOLDER
 
 | Clip set | Status |
 |---|---|
-| Adam (idle, walk, run, jump, back, strafe) | Wired; files missing |
+| Adam (idle, walk, run, jump, back, strafe) | **Genuine and qualified in game** (lab assets, 65-channel clips on Adam's skeleton) |
 | Each NPC look: `Animations/Idle.glb` | Wired; files missing |
 | Ty walk and run (Desktop, Mixamo) | **Qualified in game** (dev preview): GPU skinning, palette 34 bones, clips compatible, two instances with independent clocks |
 | Passive Marker Man walk and static pose | **Qualified in game** (dev preview): CPU fallback, because the palette is 53 bones, above 48 |
-| Combat clips | **None on this machine.** See inventory §6 |
+| Combat clips | **Adam only:** `GuyPunching`, `GuyMultiPunch` (plus crouch transitions) in the lab, on Adam's skeleton. Not wired up (STORY5). No guard combat clips. See inventory §6 |
 
 ## 6. Controls and entry points
 
@@ -164,11 +164,11 @@ Normal startup (without `--story-*` flags) is unchanged.
 
 | Check | Result |
 |---|---|
-| Build `Roguelancer.sln -c Debug` | 0 errors. 134 warnings, down from 140; STORY2 adds none, and `#nullable enable annotations` in `PlayerCharacter.cs` removes the 3 STORY1 CS8632 warnings plus 3 older ones |
-| `--story2-smoke` | **141 passed, 0 failed** |
+| Build `Roguelancer.sln -c Debug` (re-run after Adam restoration) | 0 errors. 134 warnings, down from 140; STORY2 adds none, and `#nullable enable annotations` in `PlayerCharacter.cs` removes the 3 STORY1 CS8632 warnings plus 3 older ones |
+| `--story2-smoke` | **143 passed, 0 failed** (141, plus 2 checks for the per-definition directory) |
 | `--story1-smoke` | 128 passed, 0 failed (unchanged) |
 | `--all-smoke` | **90 suites passed, 0 failed** (89 baseline + STORY2) |
-| Runtime tour `--story-detention --story-tour=…` | **92 passed, 0 failed**: 73 STORY1 checks + 19 STORY2 checks (population present, ids unique, obstacles registered, spawn clear, clocks independent, exit clears the population and collision, re-entry repopulates 23 → 23 without duplicates) |
+| Runtime tour `--story-detention-tour --story-screenshot-dir=…`, **genuine Adam** | **92 passed, 0 failed**: 73 STORY1 checks + 19 STORY2 checks (population present, ids unique, obstacles registered, spawn clear, clocks independent, exit clears the population and collision, re-entry repopulates 23 → 23 without duplicates) |
 | Runtime tour with the Ty preview | 97 passed, 0 failed (GPU skinning) |
 | Runtime tour with the Marker Man preview | 97 passed, 0 failed (CPU fallback) |
 
@@ -194,7 +194,7 @@ Screenshots are in `docs/story/screenshots/story2/`:
 
 | Shot | Shows |
 |---|---|
-| `s2_01` | Adam (placeholder) in cell A-3, third person |
+| `s2_01` | Genuine Adam in cell A-3, third person |
 | `s2_02` | Adam in the cell block |
 | `s2_03` | Guards in the cell block |
 | `s2_04` | Prisoners in the common area |
@@ -206,6 +206,7 @@ Screenshots are in `docs/story/screenshots/story2/`:
 | `s2_10` | Officer in administration |
 | `s2_11`, `s2_12` | Ty dev preview: GPU-skinned pair, and with the population |
 | `s2_13` | Marker Man dev preview (CPU skinning) |
+| `s2_14` | Genuine Adam walking down cell block A, third person |
 
 Tour reports: `story2_tour_report*.md`.
 
@@ -234,7 +235,7 @@ Performed on commit `c113332`, with `git clone --no-hardlinks --branch STORY_MOD
 cd D:\dev\Roguelancer_STORY_MODE; dotnet build Roguelancer.sln -c Debug; dotnet run --no-build --project Roguelancer.csproj -- --story-detention
 ```
 
-1. Adam wakes in cell A-3. Step out (WASD) and look across the corridor: the B-2 prisoner, in an orange jumpsuit, stands in the open cell.
+1. Adam (the genuine Prototype model, found automatically in `D:\dev\WalkingLabAnimation\Monogame\Content`) wakes in cell A-3. Press **V** to see him in third person. Step out (WASD) and look across the corridor: the B-2 prisoner, in an orange jumpsuit, stands in the open cell.
 2. Press **F7** to label every NPC. Walk into a guard: you are blocked and cannot pass through.
 3. Visit the common area, the mess hall, maintenance, the security checkpoint (F8 opens restricted doors for inspection), administration and the hangar. Each has staff or prisoners.
 4. Press **V** for third person. Press **F9** or Esc to leave, and F9 to return: the population is rebuilt once and not duplicated.
@@ -246,7 +247,8 @@ cd D:\dev\Roguelancer_STORY_MODE; dotnet build Roguelancer.sln -c Debug; dotnet 
 
 ## 10. Known limitations
 
-* No genuine Adam, guard or prisoner models: gates C and E are partial. Everything else on the genuine path is qualified only through the dev preview.
+* No genuine guard or prisoner models: gate E is partial. Genuine NPC rendering is qualified only through the dev preview.
+* Adam's assets live outside the repository (`D:\dev\WalkingLabAnimation`, about 1 GB of 92 MB GLBs; Mixamo content may not be redistributed). A fresh machine needs that folder, `ROGUELANCER_WALKING_ANIMATION_ASSETS`, or a copy in `Content/Characters/Prototype`.
 * NPCs are stationary: they have an idle, but no schedules, patrols, pathfinding or dialogue (STORY3).
 * NPCs are not interactive (E does nothing on them), not damageable, and hold no inventory.
 * Placeholder mannequins have no articulated limbs; their idle is procedural.
@@ -257,7 +259,7 @@ cd D:\dev\Roguelancer_STORY_MODE; dotnet build Roguelancer.sln -c Debug; dotnet 
 
 **STORY2R1: genuine character remediation.** This is a small phase, triggered when the owner supplies assets.
 
-1. The owner downloads the models and idles in inventory §4, then confirms which character is Adam and adds Adam's idle, run and jump.
+1. The owner downloads the guard, armoured, officer, technician, medical and two prisoner models with idles (inventory §4). Adam is already done.
 2. Convert them with `Convert-MixamoFbxToGlb.ps1`. No code change should be needed.
 3. Re-run `--story2-smoke`, `--all-smoke` and the tour. Capture genuine-model screenshots for every role. If all of that passes, accept STORY2 (`last_completed=STORY2`).
 

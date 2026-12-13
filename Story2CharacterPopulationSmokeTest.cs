@@ -113,6 +113,20 @@ internal sealed class Story2CharacterPopulationSmokeTest
         StoryCharacterResolution pr = partialLibrary.Resolve(guard.DefinitionId);
         Check("A model without its required idle clip is reported missing the clip", pr.Status == StoryCharacterAssetStatus.Missing
             && pr.MissingFiles.Count == 1 && pr.MissingFiles[0].EndsWith("Idle.glb", StringComparison.OrdinalIgnoreCase), string.Join(";", pr.MissingFiles));
+
+        // An explicit definition directory (how the game points Adam at the
+        // Prototype Adam loader's folder, e.g. the lab content) holds Models/
+        // and Animations/ directly and is searched before the roots.
+        string labContent = Path.Combine(temp, "lab", "Monogame", "Content");
+        StoryCharacterDefinition adam = StoryCharacterCatalog.Get(StoryCharacterCatalog.AdamId);
+        Directory.CreateDirectory(Path.Combine(labContent, "Models"));
+        File.WriteAllBytes(Path.Combine(labContent, "Models", adam.ModelFile), new byte[] { 1, 2, 3 });
+        using StoryCharacterAssetLibrary directLibrary = new(new[] { root }, null, new Dictionary<string, string> { [StoryCharacterCatalog.AdamId] = labContent });
+        StoryCharacterResolution dr = directLibrary.Resolve(StoryCharacterCatalog.AdamId);
+        Check("An explicit definition directory is used before the roots", dr.Root == labContent
+            && dr.MissingFiles.Count == adam.RequiredClips.Count
+            && dr.MissingFiles.All(f => f.StartsWith(Path.Combine(labContent, "Animations"), StringComparison.OrdinalIgnoreCase)), string.Join(";", dr.MissingFiles));
+        Check("Other definitions still resolve through the roots", directLibrary.Resolve(StoryCharacterCatalog.SecurityGuardId).MissingFiles.All(f => f.StartsWith(root, StringComparison.OrdinalIgnoreCase)));
     }
 
     private void UnreadableAsset(string temp)

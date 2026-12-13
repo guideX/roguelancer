@@ -7717,6 +7717,8 @@ namespace Roguelancer {
             DirectoryInfo? directory = new(AppContext.BaseDirectory);
             for (int i = 0; i < 7 && directory != null; i++, directory = directory.Parent) {
                 candidates.Add(Path.Combine(directory.FullName, "WalkingAnimationLab", "Monogame", "Content"));
+                // The owner's lab checkout is also found under this spelling.
+                candidates.Add(Path.Combine(directory.FullName, "WalkingLabAnimation", "Monogame", "Content"));
             }
             string? match = candidates.FirstOrDefault(path => File.Exists(Path.Combine(path, "Models", "GuyWalking2.glb")));
             return match ?? candidates[0];

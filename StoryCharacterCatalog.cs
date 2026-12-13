@@ -93,7 +93,7 @@ public sealed class StoryCharacterDefinition
 public sealed record StoryCharacterResolution(
     StoryCharacterDefinition Definition,
     StoryCharacterAssetStatus Status,
-    string? Root,
+    string? Root, // the definition's own directory (holds Models/ and Animations/)
     IReadOnlyList<string> MissingFiles,
     IReadOnlyList<string> Problems)
 {
@@ -228,12 +228,21 @@ public sealed class StoryCharacterAssetLibrary : IDisposable
     private readonly bool _ownsCache;
     private readonly Dictionary<string, StoryCharacterResolution> _resolutions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, CharacterAsset> _injected = new(StringComparer.Ordinal);
+    private readonly IReadOnlyDictionary<string, string> _definitionDirectories;
 
-    public StoryCharacterAssetLibrary(IReadOnlyList<string> roots, CharacterAssetCache? sharedCache = null)
+    /// <param name="definitionDirectories">
+    /// Optional per-definition directories that hold <c>Models/</c> and
+    /// <c>Animations/</c> directly and are searched before the roots. The game
+    /// maps Adam to the directory the existing Prototype Adam resolver found
+    /// (for example the WalkingAnimationLab content folder), so the player
+    /// body and the catalog always agree on Adam's source.
+    /// </param>
+    public StoryCharacterAssetLibrary(IReadOnlyList<string> roots, CharacterAssetCache? sharedCache = null, IReadOnlyDictionary<string, string>? definitionDirectories = null)
     {
         _roots = roots ?? throw new ArgumentNullException(nameof(roots));
         _cache = sharedCache ?? new CharacterAssetCache();
         _ownsCache = sharedCache == null;
+        _definitionDirectories = definitionDirectories ?? new Dictionary<string, string>();
     }
 
     public int ParsedAssetCount => _cache.Count + _injected.Count;
@@ -268,25 +277,32 @@ public sealed class StoryCharacterAssetLibrary : IDisposable
 
     private StoryCharacterResolution ResolveUncached(StoryCharacterDefinition definition)
     {
-        List<string> required = new() { definition.ModelRelativePath };
-        foreach (CharacterAnimationState state in definition.RequiredClips) required.Add(definition.ClipRelativePath(state));
+        // Candidate directories: an explicit directory for this definition,
+        // then <root>/<Folder> for each root. Choose the first that holds the
+        // model; report missing files against the first candidate when none
+        // does, so the message names a real path.
+        List<string> candidates = new();
+        if (_definitionDirectories.TryGetValue(definition.DefinitionId, out string? explicitDirectory) && !string.IsNullOrWhiteSpace(explicitDirectory))
+            candidates.Add(explicitDirectory);
+        candidates.AddRange(_roots.Select(r => Path.Combine(r, definition.Folder)));
 
-        // Choose the root that holds the model; report missing files against
-        // the first root when none does, so the message names a real path.
-        string? root = _roots.FirstOrDefault(r => File.Exists(Path.Combine(r, definition.ModelRelativePath)));
-        string reportRoot = root ?? _roots.FirstOrDefault() ?? string.Empty;
-        List<string> missing = required.Select(path => Path.Combine(reportRoot, path)).Where(path => !File.Exists(path)).ToList();
-        if (root == null || missing.Count > 0)
-            return new StoryCharacterResolution(definition, StoryCharacterAssetStatus.Missing, root, missing, Array.Empty<string>());
+        List<string> required = new() { ModelPath(string.Empty, definition) };
+        foreach (CharacterAnimationState state in definition.RequiredClips) required.Add(ClipPath(string.Empty, definition, state));
+
+        string? directory = candidates.FirstOrDefault(d => File.Exists(ModelPath(d, definition)));
+        string reportDirectory = directory ?? candidates.FirstOrDefault() ?? string.Empty;
+        List<string> missing = required.Select(path => Path.Combine(reportDirectory, path)).Where(path => !File.Exists(path)).ToList();
+        if (directory == null || missing.Count > 0)
+            return new StoryCharacterResolution(definition, StoryCharacterAssetStatus.Missing, directory, missing, Array.Empty<string>());
 
         List<string> problems = new();
         try
         {
-            CharacterGltfAsset model = CharacterGltfAsset.Load(Path.Combine(root, definition.ModelRelativePath), extractImages: false);
+            CharacterGltfAsset model = CharacterGltfAsset.Load(ModelPath(directory, definition), extractImages: false);
             if (model.Skin == null) problems.Add($"{definition.ModelFile} has no skin (not a rigged character)");
             foreach (CharacterAnimationState state in definition.ClipFiles.Keys)
             {
-                string clipPath = Path.Combine(root, definition.ClipRelativePath(state));
+                string clipPath = ClipPath(directory, definition, state);
                 if (!File.Exists(clipPath)) continue; // optional clip; required ones were checked above
                 CharacterGltfAnimationClip clip = CharacterGltfAsset.LoadAnimation(clipPath);
                 problems.AddRange(CharacterAnimationCompatibility.Check(model, clip).Select(p => $"{definition.ClipFiles[state]}: {p}"));
@@ -300,16 +316,19 @@ public sealed class StoryCharacterAssetLibrary : IDisposable
         return new StoryCharacterResolution(
             definition,
             problems.Count == 0 ? StoryCharacterAssetStatus.Genuine : StoryCharacterAssetStatus.Incompatible,
-            root,
+            directory,
             Array.Empty<string>(),
             problems);
     }
 
+    private static string ModelPath(string directory, StoryCharacterDefinition definition) => Path.Combine(directory, "Models", definition.ModelFile);
+    private static string ClipPath(string directory, StoryCharacterDefinition definition, CharacterAnimationState state) => Path.Combine(directory, "Animations", definition.ClipFiles[state]);
+
     private static CharacterAsset Load(StoryCharacterResolution resolution)
     {
         StoryCharacterDefinition definition = resolution.Definition;
-        string root = resolution.Root!;
-        string modelPath = Path.Combine(root, definition.ModelRelativePath);
+        string directory = resolution.Root!;
+        string modelPath = ModelPath(directory, definition);
         CharacterGltfAsset model;
         Dictionary<CharacterAnimationState, CharacterGltfAnimationClip?> clips = new();
         if (definition.ModelCarriesWalkClip)
@@ -321,9 +340,9 @@ public sealed class StoryCharacterAssetLibrary : IDisposable
         {
             model = CharacterGltfAsset.Load(modelPath, extractImages: true);
         }
-        foreach ((CharacterAnimationState state, string file) in definition.ClipFiles)
+        foreach (CharacterAnimationState state in definition.ClipFiles.Keys)
         {
-            string path = Path.Combine(root, definition.Folder, "Animations", file);
+            string path = ClipPath(directory, definition, state);
             if (File.Exists(path)) clips[state] = CharacterGltfAsset.LoadAnimation(path);
         }
         return new CharacterAsset(definition.DefinitionId, model, clips, CharacterModelConfiguration.AdamMixamo);
