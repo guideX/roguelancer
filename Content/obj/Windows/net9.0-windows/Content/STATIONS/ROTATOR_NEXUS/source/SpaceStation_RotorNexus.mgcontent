@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <SourceFile>D:/dev/roguelancer/Content/STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus.fbx</SourceFile>
-  <SourceTime>2024-09-14T15:31:44-07:00</SourceTime>
-  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus.xnb</DestFile>
-  <DestTime>2026-12-05T09:31:05.6436422-08:00</DestTime>
+  <SourceFile>D:/dev/Roguelancer_STORY_MODE/Content/STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus.fbx</SourceFile>
+  <SourceTime>2026-12-12T14:06:03.9878391-08:00</SourceTime>
+  <DestFile>D:/dev/Roguelancer_STORY_MODE/Content/bin/Windows/Content/STATIONS/ROTATOR_NEXUS/source/SpaceStation_RotorNexus.xnb</DestFile>
+  <DestTime>2026-12-12T15:09:01.7382925-08:00</DestTime>
   <Importer>FbxImporter</Importer>
   <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
   <Processor>ModelProcessor</Processor>
@@ -66,8 +66,8 @@
   </Parameters>
   <Dependencies />
   <BuildAsset>
-    <string>D:/dev/roguelancer/Content/bin/Windows/Content/STATIONS/ROTATOR_NEXUS/source/textures/SpaceStation_Parts_BaseColor_0.xnb</string>
-    <string>D:/dev/roguelancer/Content/bin/Windows/Content/STATIONS/ROTATOR_NEXUS/source/textures/SpaceStation_Core_BaseColor_0.xnb</string>
+    <string>D:/dev/Roguelancer_STORY_MODE/Content/bin/Windows/Content/STATIONS/ROTATOR_NEXUS/source/textures/SpaceStation_Parts_BaseColor_0.xnb</string>
+    <string>D:/dev/Roguelancer_STORY_MODE/Content/bin/Windows/Content/STATIONS/ROTATOR_NEXUS/source/textures/SpaceStation_Core_BaseColor_0.xnb</string>
   </BuildAsset>
   <BuildOutput />
 </PipelineBuildEvent>

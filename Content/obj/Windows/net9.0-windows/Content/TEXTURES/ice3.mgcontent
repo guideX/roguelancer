@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <SourceFile>D:/dev/roguelancer/Content/TEXTURES/ice3.png</SourceFile>
-  <SourceTime>2025-11-29T05:54:39.1277119-08:00</SourceTime>
-  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/TEXTURES/ice3.xnb</DestFile>
-  <DestTime>2026-12-05T09:30:59.7796059-08:00</DestTime>
+  <SourceFile>D:/dev/Roguelancer_STORY_MODE/Content/TEXTURES/ice3.png</SourceFile>
+  <SourceTime>2026-12-12T14:06:05.3220547-08:00</SourceTime>
+  <DestFile>D:/dev/Roguelancer_STORY_MODE/Content/bin/Windows/Content/TEXTURES/ice3.xnb</DestFile>
+  <DestTime>2026-12-12T15:08:56.621732-08:00</DestTime>
   <Importer>TextureImporter</Importer>
   <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
   <Processor>TextureProcessor</Processor>

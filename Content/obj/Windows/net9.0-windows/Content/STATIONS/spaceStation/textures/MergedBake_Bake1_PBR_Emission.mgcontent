@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <SourceFile>D:/dev/roguelancer/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Emission.png</SourceFile>
-  <SourceTime>2022-10-27T07:26:26-07:00</SourceTime>
-  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Emission.xnb</DestFile>
-  <DestTime>2026-12-05T09:31:13.1379889-08:00</DestTime>
+  <SourceFile>D:/dev/Roguelancer_STORY_MODE/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Emission.png</SourceFile>
+  <SourceTime>2026-12-12T14:06:05.1461277-08:00</SourceTime>
+  <DestFile>D:/dev/Roguelancer_STORY_MODE/Content/bin/Windows/Content/STATIONS/spaceStation/textures/MergedBake_Bake1_PBR_Emission.xnb</DestFile>
+  <DestTime>2026-12-12T15:09:09.5569139-08:00</DestTime>
   <Importer>TextureImporter</Importer>
   <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
   <Processor>TextureProcessor</Processor>

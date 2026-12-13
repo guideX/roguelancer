@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <SourceFile>D:/dev/roguelancer/Content/TEXTURES/stone5.png</SourceFile>
-  <SourceTime>2025-11-29T05:52:47.2701079-08:00</SourceTime>
-  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/TEXTURES/stone5.xnb</DestFile>
-  <DestTime>2026-12-05T09:30:58.0781901-08:00</DestTime>
+  <SourceFile>D:/dev/Roguelancer_STORY_MODE/Content/TEXTURES/stone5.png</SourceFile>
+  <SourceTime>2026-12-12T14:06:05.733858-08:00</SourceTime>
+  <DestFile>D:/dev/Roguelancer_STORY_MODE/Content/bin/Windows/Content/TEXTURES/stone5.xnb</DestFile>
+  <DestTime>2026-12-12T15:08:54.784703-08:00</DestTime>
   <Importer>TextureImporter</Importer>
   <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
   <Processor>TextureProcessor</Processor>
