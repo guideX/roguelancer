@@ -16,6 +16,9 @@ namespace Roguelancer;
 ///   --story2-smoke               headless STORY2 character/population smoke suite (also part of --all-smoke)
 ///   --story-no-adam-standins     show NPCs whose own model is missing as labelled mannequins instead of the Adam stand-in
 ///   --story-character-preview=DIR  development-only: show a rigged GLB character folder in the common area (F5 cycles clips)
+///   --story2-objective-smoke     headless STORY2 opening objective / story save smoke suite (also part of --all-smoke)
+///   --story-save-path=PATH       development: use this story save file instead of %LOCALAPPDATA%\Roguelancer\Saves\story_save.json
+///   --story-reset-progress       development: set the existing story save aside (renamed, not deleted) and start the opening fresh
 /// </summary>
 public sealed record StoryLaunchOptions(
     bool EnterDetentionAtStartup,
@@ -25,7 +28,10 @@ public sealed record StoryLaunchOptions(
     bool RunStory1Smoke,
     bool RunStory2Smoke = false,
     string? CharacterPreviewDirectory = null,
-    bool DisableAdamStandIns = false)
+    bool DisableAdamStandIns = false,
+    bool RunStory2ObjectiveSmoke = false,
+    string? StorySavePath = null,
+    bool ResetStoryProgress = false)
 {
     public static readonly StoryLaunchOptions None = new(false, false, false, null, false, false, null);
 
@@ -41,6 +47,10 @@ public sealed record StoryLaunchOptions(
             ?.Substring("--story-screenshot-dir=".Length)
             .Trim('"');
         bool tour = Has("--story-detention-tour");
+        string? savePath = args
+            .FirstOrDefault(arg => arg.StartsWith("--story-save-path=", StringComparison.OrdinalIgnoreCase))
+            ?.Substring("--story-save-path=".Length)
+            .Trim('"');
         string? preview = args
             .FirstOrDefault(arg => arg.StartsWith("--story-character-preview=", StringComparison.OrdinalIgnoreCase))
             ?.Substring("--story-character-preview=".Length)
@@ -53,6 +63,9 @@ public sealed record StoryLaunchOptions(
             RunStory1Smoke: Has("--story1-smoke"),
             RunStory2Smoke: Has("--story2-smoke"),
             CharacterPreviewDirectory: string.IsNullOrWhiteSpace(preview) ? null : preview,
-            DisableAdamStandIns: Has("--story-no-adam-standins"));
+            DisableAdamStandIns: Has("--story-no-adam-standins"),
+            RunStory2ObjectiveSmoke: Has("--story2-objective-smoke"),
+            StorySavePath: string.IsNullOrWhiteSpace(savePath) ? null : savePath,
+            ResetStoryProgress: Has("--story-reset-progress"));
     }
 }

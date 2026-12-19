@@ -44,20 +44,36 @@ internal readonly struct CharacterGpuVertex : IVertexType
     VertexDeclaration IVertexType.VertexDeclaration => VertexDeclaration;
 }
 
+/// <summary>
+/// One GPU draw of a source primitive. A primitive whose triangles reference
+/// more joints than the shader palette holds is split into several chunks,
+/// each with its own vertices, indices and palette of at most
+/// <see cref="CharacterSkinningConstants.MaxBonePaletteSize"/> joints.
+/// </summary>
 internal sealed class CharacterGpuPrimitive : IDisposable
 {
-    public CharacterGpuPrimitive(VertexBuffer vertices, IndexBuffer indices, int[] skinJointIndices)
+    private readonly bool _ownsIndices;
+
+    public CharacterGpuPrimitive(VertexBuffer vertices, IndexBuffer indices, int indexCount, int[] skinJointIndices, bool ownsIndices)
     {
         Vertices = vertices;
         Indices = indices;
+        IndexCount = indexCount;
         SkinJointIndices = skinJointIndices;
+        _ownsIndices = ownsIndices;
     }
 
     public VertexBuffer Vertices { get; }
     public IndexBuffer Indices { get; }
+    public int IndexCount { get; }
+    public int PrimitiveCount => IndexCount / 3;
     public int[] SkinJointIndices { get; }
 
-    public void Dispose() => Vertices.Dispose();
+    public void Dispose()
+    {
+        Vertices.Dispose();
+        if (_ownsIndices) Indices.Dispose();
+    }
 }
 
 public readonly record struct CharacterLocalBounds(Vector3 Center, float Radius);
@@ -175,10 +191,11 @@ internal sealed class CharacterGraphicsResources : IDisposable
     private GraphicsDevice? _graphicsDevice;
     private Texture2D?[] _textures = Array.Empty<Texture2D?>();
     private IndexBuffer?[] _indices = Array.Empty<IndexBuffer?>();
-    private CharacterGpuPrimitive?[] _gpuPrimitives = Array.Empty<CharacterGpuPrimitive?>();
+    private CharacterGpuPrimitive[]?[] _gpuPrimitives = Array.Empty<CharacterGpuPrimitive[]?>();
     private Texture2D? _whiteTexture;
 
     public bool GpuSkinningSupported { get; private set; }
+    public int GpuDrawCount { get; private set; }
 
     public CharacterGraphicsResources(CharacterGltfAsset asset) => _asset = asset;
 
@@ -200,7 +217,7 @@ internal sealed class CharacterGraphicsResources : IDisposable
         _whiteTexture.SetData(new[] { Color.White });
 
         _indices = new IndexBuffer?[_asset.Primitives.Count];
-        _gpuPrimitives = new CharacterGpuPrimitive?[_asset.Primitives.Count];
+        _gpuPrimitives = new CharacterGpuPrimitive[]?[_asset.Primitives.Count];
         GpuSkinningSupported = true;
         for (int i = 0; i < _asset.Primitives.Count; i++)
         {
@@ -209,21 +226,26 @@ internal sealed class CharacterGraphicsResources : IDisposable
             indices.SetData(primitive.Indices);
             _indices[i] = indices;
 
-            CharacterGpuPrimitive? gpuPrimitive = BuildGpuPrimitive(graphicsDevice, primitive, indices);
-            _gpuPrimitives[i] = gpuPrimitive;
-            if (gpuPrimitive is null) GpuSkinningSupported = false;
+            CharacterGpuPrimitive[]? chunks = BuildGpuPrimitive(graphicsDevice, primitive, indices);
+            _gpuPrimitives[i] = chunks;
+            if (chunks is null) GpuSkinningSupported = false;
         }
 
         if (!GpuSkinningSupported)
         {
-            foreach (CharacterGpuPrimitive? primitive in _gpuPrimitives) primitive?.Dispose();
+            DisposeGpuPrimitives();
             Array.Clear(_gpuPrimitives, 0, _gpuPrimitives.Length);
         }
 
         int maxPalette = 0;
-        foreach (CharacterGpuPrimitive? primitive in _gpuPrimitives)
-            if (primitive is not null) maxPalette = Math.Max(maxPalette, primitive.SkinJointIndices.Length);
-        Console.WriteLine($"[CHARACTER ASSETS] Created shared graphics resources for '{_asset.SourcePath}'; textures={_textures.Length}, indexBuffers={_indices.Length}, gpuSkinning={GpuSkinningSupported}, maxPalette={maxPalette}");
+        GpuDrawCount = 0;
+        foreach (CharacterGpuPrimitive[]? chunks in _gpuPrimitives)
+        {
+            if (chunks is null) continue;
+            GpuDrawCount += chunks.Length;
+            foreach (CharacterGpuPrimitive chunk in chunks) maxPalette = Math.Max(maxPalette, chunk.SkinJointIndices.Length);
+        }
+        Console.WriteLine($"[CHARACTER ASSETS] Created shared graphics resources for '{_asset.SourcePath}'; textures={_textures.Length}, indexBuffers={_indices.Length}, gpuSkinning={GpuSkinningSupported}, gpuDraws={GpuDrawCount}, maxPalette={maxPalette}");
     }
 
     public Texture2D? GetTexture(int index)
@@ -243,23 +265,132 @@ internal sealed class CharacterGraphicsResources : IDisposable
         return _indices[primitiveIndex]!;
     }
 
-    public CharacterGpuPrimitive GetGpuPrimitive(int primitiveIndex)
+    public IReadOnlyList<CharacterGpuPrimitive> GetGpuPrimitives(int primitiveIndex)
     {
         if (!GpuSkinningSupported || primitiveIndex < 0 || primitiveIndex >= _gpuPrimitives.Length || _gpuPrimitives[primitiveIndex] is null)
             throw new InvalidOperationException("GPU character skinning is not available for this asset.");
         return _gpuPrimitives[primitiveIndex]!;
     }
 
-    private CharacterGpuPrimitive? BuildGpuPrimitive(GraphicsDevice graphicsDevice, CharacterGltfPrimitive primitive, IndexBuffer indices)
+    /// <summary>
+    /// Builds the GPU draws for one source primitive. When its triangles use
+    /// more joints than the palette holds, triangles are grouped by their
+    /// dominant joint (so body regions stay together) and packed greedily into
+    /// chunks of at most MaxBonePaletteSize joints. Returns null only when a
+    /// single triangle alone exceeds the palette.
+    /// </summary>
+    private CharacterGpuPrimitive[]? BuildGpuPrimitive(GraphicsDevice graphicsDevice, CharacterGltfPrimitive primitive, IndexBuffer indices)
+    {
+        int paletteSize = CharacterSkinningConstants.MaxBonePaletteSize;
+        int[] sourceIndices = primitive.Indices;
+        int triangleCount = sourceIndices.Length / 3;
+
+        HashSet<int> allJoints = new();
+        foreach (CharacterGltfVertex vertex in primitive.Vertices) AddInfluencingJoints(vertex, allJoints);
+        if (allJoints.Count <= paletteSize)
+        {
+            int[] vertexOrder = new int[primitive.Vertices.Length];
+            for (int i = 0; i < vertexOrder.Length; i++) vertexOrder[i] = i;
+            CharacterGpuPrimitive? whole = BuildGpuChunk(graphicsDevice, primitive, vertexOrder, indices, sourceIndices.Length, ownsIndices: false);
+            return whole is null ? null : new[] { whole };
+        }
+
+        int[] triangleOrder = new int[triangleCount];
+        int[] dominantJoint = new int[triangleCount];
+        for (int t = 0; t < triangleCount; t++)
+        {
+            triangleOrder[t] = t;
+            dominantJoint[t] = GetDominantJoint(primitive.Vertices[sourceIndices[t * 3]]);
+        }
+        Array.Sort(triangleOrder, (a, b) =>
+        {
+            int byJoint = dominantJoint[a].CompareTo(dominantJoint[b]);
+            return byJoint != 0 ? byJoint : a.CompareTo(b);
+        });
+
+        List<CharacterGpuPrimitive> chunks = new();
+        HashSet<int> chunkJoints = new();
+        HashSet<int> triangleJoints = new();
+        List<int> chunkTriangles = new();
+        foreach (int t in triangleOrder)
+        {
+            triangleJoints.Clear();
+            for (int corner = 0; corner < 3; corner++)
+                AddInfluencingJoints(primitive.Vertices[sourceIndices[t * 3 + corner]], triangleJoints);
+            if (triangleJoints.Count > paletteSize) return DisposeAndFail(chunks);
+
+            int added = 0;
+            foreach (int joint in triangleJoints) if (!chunkJoints.Contains(joint)) added++;
+            if (chunkJoints.Count + added > paletteSize)
+            {
+                CharacterGpuPrimitive? chunk = BuildTriangleChunk(graphicsDevice, primitive, chunkTriangles);
+                if (chunk is null) return DisposeAndFail(chunks);
+                chunks.Add(chunk);
+                chunkTriangles.Clear();
+                chunkJoints.Clear();
+            }
+            chunkJoints.UnionWith(triangleJoints);
+            chunkTriangles.Add(t);
+        }
+        if (chunkTriangles.Count > 0)
+        {
+            CharacterGpuPrimitive? chunk = BuildTriangleChunk(graphicsDevice, primitive, chunkTriangles);
+            if (chunk is null) return DisposeAndFail(chunks);
+            chunks.Add(chunk);
+        }
+        return chunks.ToArray();
+    }
+
+    private static CharacterGpuPrimitive[]? DisposeAndFail(List<CharacterGpuPrimitive> chunks)
+    {
+        foreach (CharacterGpuPrimitive chunk in chunks) chunk.Dispose();
+        return null;
+    }
+
+    private CharacterGpuPrimitive? BuildTriangleChunk(GraphicsDevice graphicsDevice, CharacterGltfPrimitive primitive, List<int> triangles)
+    {
+        Dictionary<int, int> vertexRemap = new();
+        List<int> vertexOrder = new();
+        int[] chunkIndices = new int[triangles.Count * 3];
+        int write = 0;
+        foreach (int t in triangles)
+        {
+            for (int corner = 0; corner < 3; corner++)
+            {
+                int source = primitive.Indices[t * 3 + corner];
+                if (!vertexRemap.TryGetValue(source, out int local))
+                {
+                    local = vertexOrder.Count;
+                    vertexRemap.Add(source, local);
+                    vertexOrder.Add(source);
+                }
+                chunkIndices[write++] = local;
+            }
+        }
+
+        IndexBuffer indexBuffer = new(graphicsDevice, IndexElementSize.ThirtyTwoBits, chunkIndices.Length, BufferUsage.WriteOnly);
+        indexBuffer.SetData(chunkIndices);
+        CharacterGpuPrimitive? chunk = BuildGpuChunk(graphicsDevice, primitive, vertexOrder.ToArray(), indexBuffer, chunkIndices.Length, ownsIndices: true);
+        if (chunk is null) indexBuffer.Dispose();
+        return chunk;
+    }
+
+    private CharacterGpuPrimitive? BuildGpuChunk(
+        GraphicsDevice graphicsDevice,
+        CharacterGltfPrimitive primitive,
+        int[] vertexOrder,
+        IndexBuffer indices,
+        int indexCount,
+        bool ownsIndices)
     {
         Dictionary<int, int> remap = new();
         List<int> sourceJoints = new();
-        CharacterGpuVertex[] vertices = new CharacterGpuVertex[primitive.Vertices.Length];
+        CharacterGpuVertex[] vertices = new CharacterGpuVertex[vertexOrder.Length];
         CharacterGltfSkin? skin = _asset.Skin;
 
-        for (int i = 0; i < primitive.Vertices.Length; i++)
+        for (int i = 0; i < vertexOrder.Length; i++)
         {
-            CharacterGltfVertex source = primitive.Vertices[i];
+            CharacterGltfVertex source = primitive.Vertices[vertexOrder[i]];
             int local0 = 0;
             int local1 = 0;
             int local2 = 0;
@@ -309,7 +440,43 @@ internal sealed class CharacterGraphicsResources : IDisposable
 
         VertexBuffer gpuVertices = new(graphicsDevice, CharacterGpuVertex.VertexDeclaration, vertices.Length, BufferUsage.WriteOnly);
         gpuVertices.SetData(vertices);
-        return new CharacterGpuPrimitive(gpuVertices, indices, sourceJoints.ToArray());
+        return new CharacterGpuPrimitive(gpuVertices, indices, indexCount, sourceJoints.ToArray(), ownsIndices);
+    }
+
+    private void AddInfluencingJoints(CharacterGltfVertex vertex, HashSet<int> joints)
+    {
+        CharacterGltfSkin? skin = _asset.Skin;
+        if (skin is null) return;
+        for (int influence = 0; influence < 4; influence++)
+        {
+            int joint = GetJointComponent(vertex.Joints, influence);
+            float weight = GetWeightComponent(vertex.Weights, influence);
+            if (weight <= 0.00001f || joint < 0 || joint >= skin.JointNodeIndices.Length) continue;
+            joints.Add(joint);
+        }
+    }
+
+    private static int GetDominantJoint(CharacterGltfVertex vertex)
+    {
+        int best = 0;
+        float bestWeight = -1.0f;
+        for (int influence = 0; influence < 4; influence++)
+        {
+            float weight = GetWeightComponent(vertex.Weights, influence);
+            if (weight > bestWeight)
+            {
+                bestWeight = weight;
+                best = GetJointComponent(vertex.Joints, influence);
+            }
+        }
+        return best;
+    }
+
+    private void DisposeGpuPrimitives()
+    {
+        foreach (CharacterGpuPrimitive[]? chunks in _gpuPrimitives)
+            if (chunks is not null)
+                foreach (CharacterGpuPrimitive chunk in chunks) chunk.Dispose();
     }
 
     private static int GetJointComponent(NVector4 value, int component) => component switch
@@ -330,13 +497,13 @@ internal sealed class CharacterGraphicsResources : IDisposable
 
     public void Dispose()
     {
-        foreach (CharacterGpuPrimitive? primitive in _gpuPrimitives) primitive?.Dispose();
+        DisposeGpuPrimitives();
         foreach (IndexBuffer? indices in _indices) indices?.Dispose();
         foreach (Texture2D? texture in _textures) texture?.Dispose();
         _whiteTexture?.Dispose();
         _indices = Array.Empty<IndexBuffer?>();
         _textures = Array.Empty<Texture2D?>();
-        _gpuPrimitives = Array.Empty<CharacterGpuPrimitive?>();
+        _gpuPrimitives = Array.Empty<CharacterGpuPrimitive[]?>();
         _whiteTexture = null;
         GpuSkinningSupported = false;
         _graphicsDevice = null;

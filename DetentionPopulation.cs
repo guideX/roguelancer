@@ -60,6 +60,19 @@ public static class DetentionPopulationPlan
         ("npc.prisoner.mess_table_2", "lndf04.mess_hall", new Vector3(20.0f, 0.0f, 29.0f), 200.0f, "Between the first two dining tables, east end."),
     };
 
+    /// <summary>
+    /// STORY2 opening: staff placed where the prisoner can actually see them.
+    /// The only officer marker is in restricted administration, so the warden
+    /// (Alex model) also walks rounds at the common-area entrance, off the
+    /// cell-block-to-common walkway.
+    /// </summary>
+    public const string WardenNpcId = "npc.officer.warden_rounds";
+
+    private static readonly (string Id, StoryNpcRole Role, string AreaId, Vector3 Position, float Yaw, string Notes)[] ExtraStaff =
+    {
+        (WardenNpcId, StoryNpcRole.NavyOfficer, "lndf04.common", new Vector3(-2.6f, 0.0f, 26.0f), 128.0f, "Warden on inspection rounds, watching the cell-block entrance."),
+    };
+
     public static IReadOnlyList<StoryNpcPlacement> Create(DetentionFacilityScene scene)
     {
         if (scene == null) throw new ArgumentNullException(nameof(scene));
@@ -82,6 +95,8 @@ public static class DetentionPopulationPlan
         }
         foreach (var extra in ExtraPrisoners)
             placements.Add(Make(extra.Id, StoryNpcRole.Prisoner, null, extra.AreaId, extra.Position, extra.Yaw, extra.Notes, ref prisonerOrdinal, index++));
+        foreach (var staff in ExtraStaff)
+            placements.Add(Make(staff.Id, staff.Role, null, staff.AreaId, staff.Position, staff.Yaw, staff.Notes, ref prisonerOrdinal, index++));
         return placements;
     }
 

@@ -103,3 +103,20 @@ Related clips seen only in documentation: the ErikasLab audit lists `melee_kick`
 * **Mixamo** content (Ty, Passive Marker Man, and any future Mixamo downloads) may be used royalty-free inside the owner's game. Adobe's terms do not allow redistributing the characters or animations as stand-alone assets, and `origin` (`guideX/roguelancer`) is a public GitHub repository. Converted GLBs therefore live under the git-ignored `Content/Characters/`. The conversion is reproducible from the owner's original FBX downloads with the two committed scripts.
 * No licence text accompanies any of the four Desktop FBXs. Their Mixamo origin is established from the embedded `mixamo.com` takes and `mixamo-mini` paths.
 * **The Sci-Fi_07 textures** (STORY1) are still unverified. A web search found no store page matching `Sci-Fi_07` / `Metal_Grey_D_02`; the closest listing is a paid CGTrader "PBR Seamless Sci-Fi Texture 07" pack, which is not confirmed to be the same pack. This is recorded as a blocker for public redistribution in `STORY2_CONTENT_REPRODUCIBILITY.md`.
+
+## 8. STORY2 opening: ALEX and SWAT (added after this inventory)
+
+The owner imported two more Mixamo characters on `main` (uncommitted work in `D:\dev\roguelancer`, last modified 2026-12-13): source FBX folders `ALEX\` (37 clips) and `SWAT\` (8 clips), converted to GLB under `D:\dev\roguelancer\Content\Characters\Alex` and `...\Swat`. That checkout was only read; nothing in it was changed.
+
+| Look | Used for in LNDF-04 | Files copied (hash-identical) into this checkout's git-ignored `Content/Characters/` | Clips used |
+|---|---|---|---|
+| SWAT | Security guard (6 NPCs) and armoured response (1): one shared parsed asset (`story.asset.swat`) | `Swat/Models/SwatWalking.glb` (sha256 `02af8760…a6d8bc`), `Swat/Animations/SwatIdle.glb` (`44a2afc0…024851`) | Idle (walk embedded in the model, unused by stationary NPCs) |
+| Alex | Navy officer: the administration duty officer and the new warden on rounds in the common area (`story.asset.alex`) | `Alex/Models/AlexWalking.glb` (`35d32694…157107`), `Alex/Animations/AlexIdle.glb` (`ebe69580…01c7a`) | Idle |
+
+Full hashes: `D:\dev\STORY2_ARTIFACTS\character_copy_hashes.txt`. `main` also converted SWAT run/strafe and Alex run/back/strafe clips; stationary NPCs do not need them, so they were not copied. The remaining ALEX FBX clips (punches, kicks, rifle, salute, typing, crawling…) are unconverted and are the obvious source for STORY5 combat.
+
+**Both models are a single 65-joint primitive**, above the 48-joint GPU palette (Adam's mesh is split into 7 primitives that each fit). Without help they would fall back to CPU skinning. `main`'s uncommitted renderer change splits such primitives into palette-sized chunks; it was applied here **byte-identically** (`CharacterAsset.cs`, `CharacterRenderer.cs`, and the `AlexMixamo`/`SwatMixamo` entries in `CharacterModelConfiguration.cs`), so a later merge of `main`'s work is conflict-free.
+
+Still Adam stand-ins: prisoners (both variants), technicians and the medical orderly. No prisoner model exists yet.
+
+**Licensing: not verified.** Neither `ALEX\` nor `SWAT\` contains a licence or readme. The clip names and `mixamorig` skeletons indicate Adobe Mixamo exports, but the terms they were obtained under are not recorded anywhere in the repository. Like Adam, the GLBs stay git-ignored and are not redistributed. The owner should confirm the source and terms before any public build.

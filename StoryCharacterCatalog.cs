@@ -58,7 +58,9 @@ public sealed class StoryCharacterDefinition
         IReadOnlyCollection<CharacterAnimationState> requiredClips,
         string placeholderLook,
         string intendedAsset,
-        bool modelCarriesWalkClip = false)
+        bool modelCarriesWalkClip = false,
+        CharacterModelConfiguration? modelConfiguration = null,
+        string? assetKey = null)
     {
         DefinitionId = definitionId;
         DisplayName = displayName;
@@ -69,6 +71,8 @@ public sealed class StoryCharacterDefinition
         PlaceholderLook = placeholderLook;
         IntendedAsset = intendedAsset;
         ModelCarriesWalkClip = modelCarriesWalkClip;
+        ModelConfiguration = modelConfiguration ?? CharacterModelConfiguration.AdamMixamo;
+        AssetKey = string.IsNullOrWhiteSpace(assetKey) ? definitionId : assetKey;
     }
 
     public string DefinitionId { get; }
@@ -84,6 +88,14 @@ public sealed class StoryCharacterDefinition
     public string IntendedAsset { get; }
     /// <summary>True when the model GLB's own first animation is the walk cycle (Prototype Adam convention).</summary>
     public bool ModelCarriesWalkClip { get; }
+    /// <summary>Forward/yaw convention of the model (all current looks use the normalized Mixamo pipeline).</summary>
+    public CharacterModelConfiguration ModelConfiguration { get; }
+    /// <summary>
+    /// Cache key of the parsed asset. Definitions that point at the same files
+    /// (for example two roles wearing the SWAT model) share one key, so the
+    /// GLB is parsed once and every NPC shares one immutable asset.
+    /// </summary>
+    public string AssetKey { get; }
 
     public string ModelRelativePath => Path.Combine(Folder, "Models", ModelFile);
     public string ClipRelativePath(CharacterAnimationState state) => Path.Combine(Folder, "Animations", ClipFiles[state]);
@@ -124,7 +136,20 @@ public static class StoryCharacterCatalog
     public const string PrisonerAId = "story.character.prisoner_a";
     public const string PrisonerBId = "story.character.prisoner_b";
 
+    public const string SwatAssetKey = "story.asset.swat";
+    public const string AlexAssetKey = "story.asset.alex";
+
     private static readonly CharacterAnimationState[] IdleOnly = { CharacterAnimationState.Idle };
+
+    private static IReadOnlyDictionary<CharacterAnimationState, string> SwatClips() => new Dictionary<CharacterAnimationState, string>
+    {
+        [CharacterAnimationState.Idle] = "SwatIdle.glb",
+    };
+
+    private static IReadOnlyDictionary<CharacterAnimationState, string> AlexClips() => new Dictionary<CharacterAnimationState, string>
+    {
+        [CharacterAnimationState.Idle] = "AlexIdle.glb",
+    };
 
     private static IReadOnlyDictionary<CharacterAnimationState, string> NpcClips() => new Dictionary<CharacterAnimationState, string>
     {
@@ -149,12 +174,20 @@ public static class StoryCharacterCatalog
             "prisoner-adam",
             "Prototype Adam: Mixamo-rigged male GLB with an embedded walk clip, plus idle/run/jump/back/strafe GLBs on the same skeleton",
             modelCarriesWalkClip: true),
-        new(SecurityGuardId, "Liberty Navy Security Guard", "Story/LibertyNavySecurityGuard", "SecurityGuard.glb", NpcClips(), IdleOnly,
-            "guard", "Uniformed detention guard, Mixamo-rigged GLB with a standing-guard idle on the same skeleton"),
-        new(ArmoredResponseId, "Liberty Navy Armored Response", "Story/LibertyNavyArmoredResponse", "ArmoredResponse.glb", NpcClips(), IdleOnly,
-            "armored", "Armoured/helmeted security trooper, Mixamo-rigged GLB with an idle"),
-        new(NavyOfficerId, "Liberty Navy Officer", "Story/LibertyNavyOfficer", "NavyOfficer.glb", NpcClips(), IdleOnly,
-            "officer", "Navy duty officer in dress uniform, Mixamo-rigged GLB with an idle"),
+        // STORY2 (owner-supplied, imported on main as Content/Characters/Swat and
+        // Content/Characters/Alex): SWAT wears the detention security roles and
+        // Alex the officer/warden role. Both were converted from Mixamo FBX with
+        // the same normalizing pipeline as Adam; the model GLB carries the walk
+        // and a separate GLB carries the idle on the same skeleton.
+        new(SecurityGuardId, "Liberty Navy Security Guard (SWAT model)", "Swat", "SwatWalking.glb", SwatClips(), IdleOnly,
+            "guard", "SWAT: armoured Mixamo-rigged security model (SwatWalking.glb) with SwatIdle.glb on the same skeleton",
+            modelCarriesWalkClip: true, modelConfiguration: CharacterModelConfiguration.SwatMixamo, assetKey: SwatAssetKey),
+        new(ArmoredResponseId, "Liberty Navy Armored Response (SWAT model)", "Swat", "SwatWalking.glb", SwatClips(), IdleOnly,
+            "armored", "SWAT: armoured Mixamo-rigged security model (shared with the security guard role)",
+            modelCarriesWalkClip: true, modelConfiguration: CharacterModelConfiguration.SwatMixamo, assetKey: SwatAssetKey),
+        new(NavyOfficerId, "Liberty Navy Officer (Alex model)", "Alex", "AlexWalking.glb", AlexClips(), IdleOnly,
+            "officer", "Alex: Mixamo-rigged warden/officer model (AlexWalking.glb) with AlexIdle.glb on the same skeleton",
+            modelCarriesWalkClip: true, modelConfiguration: CharacterModelConfiguration.AlexMixamo, assetKey: AlexAssetKey),
         new(MaintenanceId, "Liberty Navy Technician", "Story/LibertyNavyTechnician", "Technician.glb", NpcClips(), IdleOnly,
             "maintenance", "Maintenance technician in coveralls, Mixamo-rigged GLB with an idle"),
         new(MedicalId, "Liberty Navy Medical Orderly", "Story/LibertyNavyMedical", "MedicalOrderly.glb", NpcClips(), IdleOnly,
@@ -261,7 +294,14 @@ public sealed class StoryCharacterAssetLibrary : IDisposable
     public StoryCharacterResolution Resolve(string definitionId)
     {
         if (_resolutions.TryGetValue(definitionId, out StoryCharacterResolution? cached)) return cached;
-        StoryCharacterResolution resolution = ResolveUncached(StoryCharacterCatalog.Get(definitionId));
+        StoryCharacterDefinition definition = StoryCharacterCatalog.Get(definitionId);
+        // Definitions sharing an asset key share files, so one file check
+        // (which parses the GLBs) serves all of them.
+        StoryCharacterResolution? sibling = _resolutions.Values.FirstOrDefault(r =>
+            r.Definition.AssetKey == definition.AssetKey && r.Root != "(injected)");
+        StoryCharacterResolution resolution = sibling != null
+            ? sibling with { Definition = definition }
+            : ResolveUncached(definition);
         _resolutions[definitionId] = resolution;
         return resolution;
     }
@@ -272,7 +312,7 @@ public sealed class StoryCharacterAssetLibrary : IDisposable
         StoryCharacterResolution resolution = Resolve(definitionId);
         if (!resolution.IsGenuine) return null;
         if (_injected.TryGetValue(definitionId, out CharacterAsset? injected)) return injected;
-        return _cache.GetOrAdd(definitionId, () => Load(resolution));
+        return _cache.GetOrAdd(resolution.Definition.AssetKey, () => Load(resolution));
     }
 
     private StoryCharacterResolution ResolveUncached(StoryCharacterDefinition definition)
@@ -345,7 +385,7 @@ public sealed class StoryCharacterAssetLibrary : IDisposable
             string path = ClipPath(directory, definition, state);
             if (File.Exists(path)) clips[state] = CharacterGltfAsset.LoadAnimation(path);
         }
-        return new CharacterAsset(definition.DefinitionId, model, clips, CharacterModelConfiguration.AdamMixamo);
+        return new CharacterAsset(definition.AssetKey, model, clips, definition.ModelConfiguration);
     }
 
     public void Dispose()

@@ -1,5 +1,7 @@
 # STORY2: character restoration and detention facility population
 
+> **Update (STORY2 opening, 2026-12-18):** the population is now 24 NPCs. A warden on rounds (`npc.officer.warden_rounds`) was added to the common area. Guards and the armoured responder wear the genuine SWAT model, officers the genuine Alex model; the rest remain Adam stand-ins. The counts below describe the earlier 23-NPC state. See `STORY2_OPENING_OBJECTIVE.md`.
+
 Branch `STORY_MODE` · built on STORY1 `7fbe53c` (main baseline `6d19235`) · phase marker `.phase-story` **not advanced** (outcome B, PARTIAL)
 
 STORY2 adds the infrastructure that populates LNDF-04 with Liberty Navy personnel and prisoners, and places 23 identified NPCs at stable posts. It also adds a reusable on-foot character layer, a content dependency manifest, and a development character preview.

@@ -43,6 +43,12 @@ namespace Roguelancer {
         private bool _storyShowNpcDiagnostics;
         private StoryCharacterPreview? _storyPreview;
         private bool _storyPreviewAttempted;
+        // STORY2 opening objective ("Settling In") and its story save slot.
+        // Persistent progress survives exit/re-entry; transient state does not.
+        private StoryOpeningObjective? _storyObjective;
+        private StoryProgressStore? _storyProgressStore;
+        private string _storySaveStatus = string.Empty;
+        private float _storySaveStatusRemaining;
 
         // ------------------------------------------------------------------
         // Entry / exit
@@ -52,6 +58,12 @@ namespace Roguelancer {
         {
             if (!_storyOptions.EnterDetentionAtStartup) return;
             Console.WriteLine("[STORY1] Development entry requested: Liberty Navy detention facility (--story-detention)");
+            if (_storyOptions.RunTour && _storyOptions.StorySavePath == null)
+            {
+                // The tour owns its own story save beside its report and always starts the opening fresh.
+                string tourSave = ResolveStorySavePath();
+                if (File.Exists(tourSave)) File.Delete(tourSave);
+            }
             if (!EnterStoryMode(Keyboard.GetState(), "startup")) return;
             if (_storyOptions.RunTour) BeginStoryTour();
         }
@@ -108,11 +120,14 @@ namespace Roguelancer {
             _storyCamera!.Reset(_storyPlayer.Position, _storyScene.SpawnYawDegrees);
             _storyCamera.SetOrientation(_storyScene.SpawnYawDegrees, _storyScene.SpawnPitchDegrees);
             _storyCamera.Update(_storyPlayer.Position, 0.0f, recenterMouse: false, _storyScene);
-            _storyInteractions.Clear();
-            _storyInteractions.AddRange(_storyScene.BuildInteractions(SayStory));
             PopulateStoryFacility();
-            _storyMessage = "You wake in cell A-3. Liberty Navy Detention Facility LNDF-04.";
-            _storyMessageRemaining = 6.0f;
+            EnsureStoryProgressLoaded();
+            _storyObjective!.ResetTransientState();
+            RebuildStoryInteractions();
+            _storyMessage = _storyObjective.IsComplete
+                ? "Cell A-3, Liberty Navy Detention Facility LNDF-04."
+                : $"You wake in cell A-3. Liberty Navy Detention Facility LNDF-04. Objective: {_storyObjective.StepText}.";
+            _storyMessageRemaining = 7.0f;
             _storyEscapeHeld = keyboardState.IsKeyDown(Keys.Escape);
             _storyInteractHeld = keyboardState.IsKeyDown(Keys.E);
             _storyEntryKeyHeld = keyboardState.IsKeyDown(Keys.F9);
@@ -248,8 +263,93 @@ namespace Roguelancer {
         private void SayStory(string message)
         {
             _storyMessage = message;
-            _storyMessageRemaining = 5.0f;
+            _storyMessageRemaining = MathF.Max(5.0f, message.Length / 16.0f);
             Console.WriteLine($"[STORY1] {message}");
+        }
+
+        // ------------------------------------------------------------------
+        // STORY2 opening objective and story save slot
+        // ------------------------------------------------------------------
+
+        private string ResolveStorySavePath()
+        {
+            if (_storyOptions.StorySavePath != null) return _storyOptions.StorySavePath;
+            if (_storyOptions.RunTour)
+                return Path.Combine(_storyOptions.ScreenshotDirectory ?? Path.Combine(Directory.GetCurrentDirectory(), "story-screenshots"), "story_save_tour.json");
+            return StoryProgressStore.GetDefaultPath();
+        }
+
+        /// <summary>Loads story progress once per game session (first facility entry).</summary>
+        private void EnsureStoryProgressLoaded()
+        {
+            if (_storyObjective != null) return;
+            _storyProgressStore = new StoryProgressStore(ResolveStorySavePath());
+            if (_storyOptions.ResetStoryProgress && _storyProgressStore.Exists)
+            {
+                string aside = Path.ChangeExtension(_storyProgressStore.SavePath, $".reset-{DateTime.UtcNow:yyyyMMddHHmmss}.json");
+                File.Move(_storyProgressStore.SavePath, aside);
+                Console.WriteLine($"[STORY2] DEV --story-reset-progress: previous story save set aside as {aside}");
+            }
+            StoryProgressLoadStatus status = _storyProgressStore.TryLoad(out StoryProgressData? data, out string detail);
+            List<string> warnings = new();
+            _storyObjective = StoryOpeningObjective.FromData(status == StoryProgressLoadStatus.Loaded ? data : null, warnings);
+            Console.WriteLine($"[STORY2] Story save {_storyProgressStore.SavePath}: {status}{(string.IsNullOrEmpty(detail) ? string.Empty : $" ({detail})")}; objective step {_storyObjective.Step}, holo-photo at {_storyObjective.LocationOf(StoryOpeningIds.PhotoItemId)}");
+            foreach (string warning in warnings) Console.WriteLine($"[STORY2]   repaired: {warning}");
+            if (status is StoryProgressLoadStatus.NewerVersion or StoryProgressLoadStatus.Corrupt)
+            {
+                _storySaveStatus = _storyProgressStore.IsReadOnly ? "Story save is unreadable or from a newer build; this session's progress will not be saved." : "Story save was unreadable; a copy was kept and the opening starts fresh.";
+                _storySaveStatusRemaining = 10.0f;
+            }
+            else if (status == StoryProgressLoadStatus.Loaded && warnings.Count > 0)
+            {
+                SaveStoryProgress("repaired on load");
+            }
+        }
+
+        private bool SaveStoryProgress(string reason)
+        {
+            if (_storyObjective == null || _storyProgressStore == null) return false;
+            bool ok = _storyProgressStore.TrySave(_storyObjective.ToData(), out string failure);
+            _storySaveStatus = ok ? "Progress saved" : $"Story progress NOT saved: {failure}";
+            _storySaveStatusRemaining = ok ? 3.0f : 8.0f;
+            Console.WriteLine(ok
+                ? $"[STORY2] Story progress saved ({reason}): step {_storyObjective.Step} -> {_storyProgressStore.SavePath}"
+                : $"[STORY2] Story progress NOT saved ({reason}): {failure}");
+            return ok;
+        }
+
+        /// <summary>Facility interactions plus the objective-aware locker and the interactive NPCs.</summary>
+        private void RebuildStoryInteractions()
+        {
+            if (_storyScene == null || _storyObjective == null) return;
+            _storyInteractions.Clear();
+            _storyInteractions.AddRange(StoryOpeningInteractions.Build(_storyScene.BuildInteractions(SayStory), _storyPopulation.Characters, _storyObjective, HandleStoryInteractionResult));
+        }
+
+        private void HandleStoryInteractionResult(StoryInteractionResult result)
+        {
+            if (!string.IsNullOrEmpty(result.Line)) SayStory(result.Display);
+            if (!result.ProgressChanged) return;
+            SaveStoryProgress(result.ObjectiveCompleted ? "objective complete" : $"checkpoint {_storyObjective!.Step}");
+            RebuildStoryInteractions();
+        }
+
+        private StationInteraction? FindStoryInteractionTarget() =>
+            _storyPlayer == null || _storyCamera == null
+                ? null
+                : StoryInteractionTargeting.FindTarget(_storyInteractions, _storyPlayer.Position, _storyCamera.MovementForward);
+
+        private (int Passed, int Failed) RunStory2ObjectiveSmokeTest()
+        {
+            try
+            {
+                return new Story2OpeningObjectiveSmokeTest().Run();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[STORY2 OBJECTIVE SMOKE] FAIL exception: {ex}");
+                return (0, 1);
+            }
         }
 
         // ------------------------------------------------------------------
@@ -265,6 +365,11 @@ namespace Roguelancer {
             {
                 _storyMessageRemaining = MathF.Max(0.0f, _storyMessageRemaining - dt);
                 if (_storyMessageRemaining <= 0.0f) _storyMessage = string.Empty;
+            }
+            if (_storySaveStatusRemaining > 0.0f)
+            {
+                _storySaveStatusRemaining = MathF.Max(0.0f, _storySaveStatusRemaining - dt);
+                if (_storySaveStatusRemaining <= 0.0f) _storySaveStatus = string.Empty;
             }
 
             if (_storyTour != null)
@@ -314,7 +419,7 @@ namespace Roguelancer {
 
             if (!_storyInteractHeld && Pressed(Keys.E))
             {
-                StationInteraction? interaction = StationInteractionResolver.FindNearest(_storyInteractions, _storyPlayer.Position, _storyCamera.MovementForward);
+                StationInteraction? interaction = FindStoryInteractionTarget();
                 interaction?.Action?.Invoke();
             }
             IsMouseVisible = false;
@@ -523,8 +628,8 @@ namespace Roguelancer {
             }
 
             // Interaction prompt.
-            StationInteraction? interaction = StationInteractionResolver.FindNearest(_storyInteractions, _storyPlayer.Position, _storyCamera.MovementForward);
-            if (interaction != null && _storyTour == null)
+            StationInteraction? interaction = FindStoryInteractionTarget();
+            if (interaction != null && (_storyTour == null || _storyTour.ShowPrompt))
             {
                 string action = _storyScene.Doors.ContainsKey(interaction.Id) ? _storyScene.DoorPrompt(interaction.Id) : interaction.ActionLabel;
                 string prompt = $"{interaction.DisplayLabel}  -  {action}";
@@ -535,11 +640,16 @@ namespace Roguelancer {
             }
             if (!string.IsNullOrEmpty(_storyMessage))
             {
-                Vector2 size = _font.MeasureString(_storyMessage) * 0.8f;
-                Vector2 position = new((width - size.X) * 0.5f, height * 0.80f);
-                _spriteBatch.Draw(_pixel, new Rectangle((int)position.X - 12, (int)position.Y - 6, (int)size.X + 24, (int)size.Y + 12), new Color(10, 16, 30) * 0.75f);
-                _spriteBatch.DrawString(_font, _storyMessage, position, new Color(230, 230, 210), 0f, Vector2.Zero, 0.8f, SpriteEffects.None, 0f);
+                const float scale = 0.8f;
+                List<string> lines = WrapStoryText(_storyMessage, scale, width * 0.62f);
+                float lineHeight = _font.LineSpacing * scale;
+                float blockWidth = lines.Max(l => _font.MeasureString(l).X) * scale;
+                Vector2 origin = new((width - blockWidth) * 0.5f, height * 0.78f);
+                _spriteBatch.Draw(_pixel, new Rectangle((int)origin.X - 12, (int)origin.Y - 6, (int)blockWidth + 24, (int)(lineHeight * lines.Count) + 12), new Color(10, 16, 30) * 0.75f);
+                for (int i = 0; i < lines.Count; i++)
+                    _spriteBatch.DrawString(_font, lines[i], new Vector2(origin.X, origin.Y + i * lineHeight), new Color(230, 230, 210), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
+            DrawStoryObjectiveHud(width);
             if (_storyTour?.Caption is { Length: > 0 } caption)
             {
                 Vector2 size = _font.MeasureString(caption) * 0.75f;
@@ -549,6 +659,87 @@ namespace Roguelancer {
             // Centre dot in first person.
             if (_storyCamera.FirstPerson) _spriteBatch.Draw(_pixel, new Rectangle(width / 2 - 2, height / 2 - 2, 4, 4), Color.White * 0.7f);
             _spriteBatch.End();
+        }
+
+        private List<string> WrapStoryText(string text, float scale, float maxWidth)
+        {
+            List<string> lines = new();
+            string current = string.Empty;
+            foreach (string word in text.Split(' '))
+            {
+                string candidate = current.Length == 0 ? word : $"{current} {word}";
+                if (current.Length > 0 && _font!.MeasureString(candidate).X * scale > maxWidth)
+                {
+                    lines.Add(current);
+                    current = word;
+                }
+                else current = candidate;
+            }
+            if (current.Length > 0) lines.Add(current);
+            return lines;
+        }
+
+        /// <summary>
+        /// STORY2 objective presentation: the objective panel (top right), name
+        /// tags over interactive characters only, and a gold OBJECTIVE marker on
+        /// the current target. Background characters get no tag.
+        /// </summary>
+        private void DrawStoryObjectiveHud(int width)
+        {
+            if (_font == null || _pixel == null || _storyObjective == null || _storyScene == null || _storyCamera == null) return;
+            StoryOpeningObjective objective = _storyObjective;
+            Vector3 eye = _storyCamera.Position;
+            int height = GraphicsDevice.Viewport.Height;
+            Color gold = new(255, 205, 90);
+            Color tagColor = new(140, 220, 255);
+
+            void DrawTag(Vector3 world, string text, Color color, float maxDistance)
+            {
+                float distance = Vector3.Distance(eye, world);
+                if (distance > maxDistance) return;
+                Vector3 screen = GraphicsDevice.Viewport.Project(world, _storyCamera.Projection, _storyCamera.View, Matrix.Identity);
+                if (screen.Z < 0.0f || screen.Z > 1.0f || screen.X < -200 || screen.X > width + 200 || screen.Y < -50 || screen.Y > height + 50) return;
+                if (!_storyScene.Geometry.IsSegmentClear(eye, world)) return;
+                float scale = MathHelper.Clamp(4.0f / MathF.Max(distance, 0.5f), 0.42f, 0.7f);
+                Vector2 size = _font.MeasureString(text) * scale;
+                _spriteBatch.Draw(_pixel, new Rectangle((int)(screen.X - size.X * 0.5f - 5), (int)(screen.Y - 2), (int)size.X + 10, (int)size.Y + 4), Color.Black * 0.55f);
+                _spriteBatch.DrawString(_font, text, new Vector2(screen.X - size.X * 0.5f, screen.Y), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            }
+
+            if (!_storyShowNpcDiagnostics)
+            {
+                foreach (OnFootCharacter npc in _storyPopulation.Characters)
+                {
+                    if (!StoryOpeningObjective.InteractiveNpcNames.TryGetValue(npc.Id, out string? name)) continue;
+                    bool target = objective.TargetId == npc.Id;
+                    DrawTag(npc.Position + new Vector3(0, 2.05f, 0), name, tagColor, 10.0f);
+                    if (target) DrawTag(npc.Position + new Vector3(0, 2.45f, 0), "OBJECTIVE", gold, 30.0f);
+                }
+            }
+            if (objective.TargetId == StoryOpeningIds.LockerInteractionId)
+            {
+                StationInteraction? locker = _storyInteractions.FirstOrDefault(i => i.Id == StoryOpeningIds.LockerInteractionId);
+                if (locker != null) DrawTag(locker.Position + new Vector3(0, 2.1f, 0), "OBJECTIVE: locker A-3", gold, 30.0f);
+            }
+
+            List<string> lines = new()
+            {
+                objective.IsComplete ? $"OBJECTIVE COMPLETE: {StoryOpeningIds.ObjectiveTitle}" : $"OBJECTIVE: {StoryOpeningIds.ObjectiveTitle}  ({objective.StepNumber}/{StoryOpeningObjective.StepCount})",
+                objective.StepText,
+            };
+            if (objective.LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation) lines.Add($"Carrying: {StoryOpeningIds.PhotoItemName}");
+            if (!string.IsNullOrEmpty(_storySaveStatus)) lines.Add(_storySaveStatus);
+            const float panelScale = 0.72f;
+            float lineHeight = _font.LineSpacing * panelScale + 2;
+            float panelWidth = MathF.Max(380.0f, lines.Max(l => _font.MeasureString(l).X) * panelScale + 24);
+            Rectangle panel = new(width - (int)panelWidth - 16, 16, (int)panelWidth, (int)(lineHeight * lines.Count) + 18);
+            _spriteBatch.Draw(_pixel, panel, Color.Black * 0.62f);
+            _spriteBatch.Draw(_pixel, new Rectangle(panel.X, panel.Y, panel.Width, 3), gold);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                Color color = i == 0 ? gold : lines[i] == _storySaveStatus ? (_storySaveStatus.StartsWith("Progress", StringComparison.Ordinal) ? new Color(150, 220, 150) : new Color(255, 150, 90)) : Color.White;
+                _spriteBatch.DrawString(_font, lines[i], new Vector2(panel.X + 12, panel.Y + 10 + i * lineHeight), color, 0f, Vector2.Zero, panelScale, SpriteEffects.None, 0f);
+            }
         }
 
         private static string FormatVector(Vector3 v) =>
@@ -564,7 +755,7 @@ namespace Roguelancer {
         private sealed class StoryTourState
         {
             public string Directory = string.Empty;
-            public int Phase;              // 0 walk, 1 probes, 2 re-entry, 3 screenshots, 4 done
+            public int Phase;              // 0 walk, 1 probes, 2 re-entry, 5 objective walkthrough, 3 screenshots, 4 done
             public int Index;
             public float Timer;
             public float BestDistance = float.MaxValue;
@@ -580,6 +771,11 @@ namespace Roguelancer {
             public readonly List<(string Id, string Caption, Vector3 Position, float Yaw, float Pitch, bool Override, bool ThirdPerson)> Shots = new();
             public readonly HashSet<string> DiagnosticShots = new(StringComparer.Ordinal);
             public float[] Npc2StartTimes = Array.Empty<float>();
+            // STORY2 objective walkthrough (phase 5).
+            public bool ShowPrompt;
+            public readonly List<(string Label, Func<StoryTourState, float, bool> Step)> ObjectiveActions = new();
+            public bool CaptureDone;
+            public float ActionTimer;
         }
 
         private void BeginStoryTour()
@@ -740,11 +936,13 @@ namespace Roguelancer {
                     TourCheck("Re-entry resets Adam's cell door to closed", scene.GetDoorController(DetentionFacilityScene.AdamCellDoorId).State == StationDoorState.Closed);
                     TourCheck("Re-entry clears the dev inspection override", !scene.InspectionOverride);
                     TourCheck("Scene and geometry were reused, not rebuilt", ReferenceEquals(scene, _storyScene));
-                    tour.Phase = 3;
+                    BuildObjectiveTourActions(tour);
+                    tour.Phase = 5;
                     tour.Index = 0;
                     tour.Frames = 0;
                     break;
                 }
+                case 5: UpdateTourObjective(tour, dt); break;
                 case 3: UpdateTourShots(tour, scene, player, camera, dt); break;
                 case 4:
                     FinishStoryTour(tour);
@@ -891,6 +1089,21 @@ namespace Roguelancer {
         private void CaptureStoryScreenshot(string path)
         {
             StoryTourState tour = _storyTour!;
+            if (tour.Phase == 5)
+            {
+                try
+                {
+                    SaveBackBufferPng(path);
+                    TourCheck($"Screenshot {Path.GetFileName(path)}", File.Exists(path) && new FileInfo(path).Length > 10_000, $"objective step {_storyObjective?.Step}; player {FormatVector(_storyPlayer!.Position)} in {_storyScene!.AreaAt(_storyPlayer.Position)?.Id ?? "none"}");
+                }
+                catch (Exception ex)
+                {
+                    TourCheck($"Screenshot {Path.GetFileName(path)}", false, ex.Message);
+                }
+                tour.PendingCapturePath = null;
+                tour.CaptureDone = true;
+                return;
+            }
             try
             {
                 PresentationParameters pp = GraphicsDevice.PresentationParameters;
@@ -910,6 +1123,255 @@ namespace Roguelancer {
             tour.PendingCapturePath = null;
             tour.Index++;
             tour.Frames = 0;
+        }
+
+        private void SaveBackBufferPng(string path)
+        {
+            PresentationParameters pp = GraphicsDevice.PresentationParameters;
+            Color[] data = new Color[pp.BackBufferWidth * pp.BackBufferHeight];
+            GraphicsDevice.GetBackBufferData(data);
+            using Texture2D texture = new(GraphicsDevice, pp.BackBufferWidth, pp.BackBufferHeight, false, SurfaceFormat.Color);
+            texture.SetData(data);
+            using FileStream stream = File.Create(path);
+            texture.SaveAsPng(stream, pp.BackBufferWidth, pp.BackBufferHeight);
+        }
+
+        // ---------------------------------------------------- STORY2 objective walkthrough
+
+        /// <summary>
+        /// Plays the opening objective the way a player does: Adam walks with the
+        /// real controller and collision, turns to face each target, and "presses
+        /// E" through the same target selection and interaction actions as
+        /// <see cref="UpdateStoryMode"/>. Then it proves save/load, exit/re-entry
+        /// and a fresh-session reload from the story save.
+        /// </summary>
+        private void BuildObjectiveTourActions(StoryTourState tour)
+        {
+            var a = tour.ObjectiveActions;
+            a.Clear();
+            void Act(string label, Func<StoryTourState, float, bool> step) => a.Add((label, step));
+            void Do(string label, Action action) => Act(label, (_, _) => { action(); return true; });
+            void Walk(string label, float x, float z) => Act($"walk: {label}", (t, dt) => TourMoveToward(t, label, x, z, dt));
+            void Face(float x, float z) => Do("face target", () =>
+            {
+                Vector3 o = new Vector3(x, 0, z) - _storyPlayer!.Position;
+                _storyCamera!.SetOrientation(MathHelper.ToDegrees(MathF.Atan2(o.X, o.Z)), _storyCamera.FirstPerson ? -4.0f : -10.0f);
+                _storyCamera.Update(_storyPlayer.Position, 1.0f / 60.0f, recenterMouse: false, _storyScene!);
+            });
+            void Press(string expectedId, string label) => Do($"press E: {label}", () =>
+            {
+                StationInteraction? target = FindStoryInteractionTarget();
+                TourCheck($"E targets {label}", target?.Id == expectedId, $"target {target?.Id ?? "none"}, expected {expectedId}");
+                target?.Action?.Invoke();
+            });
+            void Capture(string id) => Act($"capture {id}", (t, _) =>
+            {
+                if (t.CaptureDone) { t.CaptureDone = false; return true; }
+                if (t.PendingCapturePath == null && t.ActionTimer > 0.4f) t.PendingCapturePath = Path.Combine(t.Directory, $"{id}.png");
+                return false;
+            });
+            StoryOpeningObjective O() => _storyObjective!;
+            OnFootCharacter Npc(string id) => _storyPopulation.Find(id)!;
+            Vector3 kell = Npc(StoryOpeningIds.NeighbourNpcId).Position;
+            Vector3 reyes = Npc(StoryOpeningIds.BlockGuardNpcId).Position;
+            Vector3 warden = Npc(StoryOpeningIds.WardenNpcId).Position;
+            Vector3 vasko = Npc(StoryOpeningIds.GossipNpcId).Position;
+            string savePath = _storyProgressStore!.SavePath;
+
+            Do("preconditions", () =>
+            {
+                tour.ShowPrompt = true;
+                _storyCamera!.FirstPerson = true; // the over-shoulder view puts Adam between the camera and the person he talks to
+                TourCheck("STORY2 objective starts fresh: talk to Kell, holo-photo sealed in locker A-3",
+                    O().Step == StoryOpeningStep.TalkToNeighbour && !O().LockerReleased && O().LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.LockerLocation && !File.Exists(savePath), $"{O().Step}; save exists={File.Exists(savePath)}");
+                List<string> npcTargets = _storyInteractions.Where(i => i.Id.StartsWith("npc.", StringComparison.Ordinal)).Select(i => i.Id).ToList();
+                TourCheck("STORY2 exactly the four interactive characters are talkable; background NPCs are not",
+                    npcTargets.Count == 4 && npcTargets.All(StoryOpeningObjective.IsInteractive) && npcTargets.Distinct().Count() == 4, string.Join(",", npcTargets));
+                OnFootCharacter guard = Npc(StoryOpeningIds.BlockGuardNpcId), officer = Npc(StoryOpeningIds.WardenNpcId);
+                TourCheck("STORY2 guards wear the genuine SWAT model (GPU skinned)", guard.HasGenuineModel && guard.Asset?.AssetId == StoryCharacterCatalog.SwatAssetKey && guard.Renderer?.IsGpuSkinningEnabled == true,
+                    $"{guard.PresentationLabel}, asset {guard.Asset?.AssetId}, gpu={guard.Renderer?.IsGpuSkinningEnabled}");
+                TourCheck("STORY2 the warden wears the genuine Alex model (GPU skinned)", officer.HasGenuineModel && officer.Asset?.AssetId == StoryCharacterCatalog.AlexAssetKey && officer.Renderer?.IsGpuSkinningEnabled == true,
+                    $"{officer.PresentationLabel}, asset {officer.Asset?.AssetId}, gpu={officer.Renderer?.IsGpuSkinningEnabled}");
+                List<OnFootCharacter> swat = _storyPopulation.Characters.Where(c => c.Asset?.AssetId == StoryCharacterCatalog.SwatAssetKey).ToList();
+                TourCheck("STORY2 all SWAT-model NPCs share one parsed asset", swat.Count >= 2 && swat.All(c => ReferenceEquals(c.Asset, swat[0].Asset)), $"{swat.Count} SWAT npcs");
+            });
+            Capture("s2_15_objective_start_in_cell");
+
+            // 1. The sealed locker refuses before the guard releases it.
+            Walk("past the end of the bunk", -3.9f, 12.9f);
+            Walk("locker A-3", -4.7f, 13.35f);
+            Face(-5.6f, 13.4f);
+            Press(StoryOpeningIds.LockerInteractionId, "locker A-3 (sealed)");
+            Do("sealed check", () => TourCheck("Sealed locker grants nothing and does not advance", O().Step == StoryOpeningStep.TalkToNeighbour && O().LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.LockerLocation && _storyMessage.Contains("seal", StringComparison.OrdinalIgnoreCase), _storyMessage));
+            Capture("s2_16_locker_sealed");
+
+            // 2. Leave the cell through the real door interaction.
+            Walk("inside cell door", -3.3f, 13.1f);
+            Face(-2.5f, 13.1f);
+            Press(DetentionFacilityScene.AdamCellDoorId, "Adam's cell door");
+            Act("cell door opens", (_, _) => _storyScene!.GetDoorController(DetentionFacilityScene.AdamCellDoorId).State == StationDoorState.Open);
+            Walk("corridor outside A-3", -0.9f, 13.1f);
+
+            // 3. Talk to Kell through the bars of open cell B-2.
+            Walk("corridor facing cell B-2", 1.9f, 8.6f);
+            Face(kell.X, kell.Z);
+            Press(StoryOpeningIds.NeighbourNpcId, "Kell (looked at, beside his open cell door)");
+            Do("kell check", () =>
+            {
+                TourCheck("Talking to Kell advances to asking the guard", O().Step == StoryOpeningStep.AskGuardToReleaseLocker, _storyMessage);
+                StoryProgressStore reread = new(savePath);
+                TourCheck("Checkpoint autosaved to the story save slot", reread.TryLoad(out StoryProgressData? d, out _) == StoryProgressLoadStatus.Loaded && d!.ObjectiveStep == nameof(StoryOpeningStep.AskGuardToReleaseLocker), savePath);
+            });
+            Capture("s2_17_talk_to_kell");
+            Press(StoryOpeningIds.NeighbourNpcId, "Kell again");
+            Do("kell repeat check", () => TourCheck("Repeating Kell does not skip a step", O().Step == StoryOpeningStep.AskGuardToReleaseLocker));
+
+            // 4. Sergeant Reyes (SWAT model) releases the locker.
+            Walk("corridor near the block guard", 0.0f, 16.0f);
+            Face(reyes.X, reyes.Z);
+            Press(StoryOpeningIds.BlockGuardNpcId, "Sergeant Reyes");
+            Do("reyes check", () =>
+            {
+                TourCheck("Reyes releases locker A-3", O().Step == StoryOpeningStep.CollectEffects && O().LockerReleased, _storyMessage);
+                bool gateDenied = !_storyScene!.TryOperateDoor(DetentionFacilityScene.CellBlockGateId, out string denial);
+                TourCheck("Restricted cell-block gate still refuses the prisoner", !_storyScene.InspectionOverride && gateDenied, denial);
+            });
+            Capture("s2_18_reyes_swat_releases_locker");
+
+            // 5. Collect the effects.
+            Walk("corridor outside A-3 (return)", -0.9f, 13.1f);
+            Walk("inside cell door (return)", -3.3f, 13.1f);
+            Walk("locker A-3 (return)", -4.7f, 13.35f);
+            Face(-5.6f, 13.4f);
+            Press(StoryOpeningIds.LockerInteractionId, "locker A-3 (released)");
+            Do("complete check", () => TourCheck("Opening the released locker completes the objective with exactly one holo-photo on Adam",
+                O().IsComplete && O().LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation && O().CopiesOf(StoryOpeningIds.PhotoItemId) == 1, $"{O().Step}, copies {O().CopiesOf(StoryOpeningIds.PhotoItemId)}"));
+            Capture("s2_19_objective_complete");
+            Do("no duplicate", () =>
+            {
+                int revision = O().Revision;
+                FindStoryInteractionTarget()?.Action?.Invoke();
+                TourCheck("Opening the locker again grants nothing", O().CopiesOf(StoryOpeningIds.PhotoItemId) == 1 && O().Revision == revision, _storyMessage);
+            });
+
+            // 6. Save/load, exit/re-entry and a fresh-session reload.
+            Do("save/load", () =>
+            {
+                List<string> warnings = new();
+                StoryProgressStore reread = new(savePath);
+                StoryProgressLoadStatus status = reread.TryLoad(out StoryProgressData? d, out _);
+                StoryOpeningObjective loaded = StoryOpeningObjective.FromData(d, warnings);
+                TourCheck("Story save reloads as complete with the holo-photo on Adam", status == StoryProgressLoadStatus.Loaded && warnings.Count == 0 && loaded.IsComplete && loaded.CopiesOf(StoryOpeningIds.PhotoItemId) == 1 && loaded.LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation, string.Join("; ", warnings));
+                loaded.UseLocker();
+                TourCheck("A reloaded save cannot grant the reward again", loaded.CopiesOf(StoryOpeningIds.PhotoItemId) == 1 && loaded.Revision == 0);
+                int interactions = _storyInteractions.Count, npcs = _storyPopulation.Characters.Count;
+                ExitStoryMode();
+                TourCheck("Exit clears interactions and population", _storyInteractions.Count == 0 && _storyPopulation.Characters.Count == 0);
+                // Simulate a new game session: forget in-memory progress, re-enter, reload from disk.
+                _storyObjective = null;
+                _storyProgressStore = null;
+                EnterStoryMode(new KeyboardState(), "tour fresh-session re-entry");
+                TourCheck("Fresh-session re-entry restores completed progress from the story save", O().IsComplete && O().LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation && O().CopiesOf(StoryOpeningIds.PhotoItemId) == 1, $"{O().Step}");
+                TourCheck("Re-entry rebuilds interactions and NPCs without duplicates", _storyInteractions.Count == interactions && _storyInteractions.Select(i => i.Id).Distinct().Count() == interactions && _storyPopulation.Characters.Count == npcs, $"{interactions} interactions, {npcs} npcs");
+                TourCheck("Re-entry starts Adam back in cell A-3 with transient state reset", _storyScene!.AreaAt(_storyPlayer!.Position)?.Id == DetentionFacilityScene.AdamCellAreaId && !_storyScene.InspectionOverride);
+                tour.ShowPrompt = true;
+                _storyCamera!.FirstPerson = true; // the over-shoulder view puts Adam between the camera and the person he talks to
+            });
+
+            // 7. Atmosphere characters: the warden (Alex) and Vasko.
+            Walk("inside cell door", -3.3f, 13.1f);
+            Face(-2.5f, 13.1f);
+            Press(DetentionFacilityScene.AdamCellDoorId, "Adam's cell door");
+            Act("cell door opens", (_, _) => _storyScene!.GetDoorController(DetentionFacilityScene.AdamCellDoorId).State == StationDoorState.Open);
+            Walk("corridor outside A-3", -0.9f, 13.1f);
+            Walk("north end of cell block", 0.0f, 22.6f);
+            Walk("common area entrance", -1.2f, 24.9f);
+            Face(warden.X, warden.Z);
+            Press(StoryOpeningIds.WardenNpcId, "Warden Hollis");
+            Do("warden check", () => TourCheck("The warden speaks (atmosphere only, no progress)", _storyMessage.StartsWith("Warden Hollis:", StringComparison.Ordinal) && O().IsComplete, _storyMessage));
+            Capture("s2_20_warden_alex");
+            Walk("west of the tables", -6.9f, 26.2f);
+            Walk("beside Vasko", -6.9f, 27.3f);
+            Face(vasko.X, vasko.Z);
+            Press(StoryOpeningIds.GossipNpcId, "Vasko");
+            Do("vasko check", () => TourCheck("Vasko hints at the checkpoint routine", _storyMessage.StartsWith("Vasko:", StringComparison.Ordinal), _storyMessage));
+            Capture("s2_21_vasko_common_area");
+            Do("background check", () =>
+            {
+                OnFootCharacter orderly = Npc("npc.medical.orderly");
+                bool nearby = Vector3.Distance(orderly.Position, _storyPlayer!.Position) < StoryOpeningInteractions.TalkRadius;
+                TourCheck("A background character within reach offers no interaction", nearby && _storyInteractions.All(i => i.Id != orderly.Id), $"orderly {Vector3.Distance(orderly.Position, _storyPlayer.Position):0.00} m away");
+                tour.ShowPrompt = false;
+            });
+        }
+
+        private void UpdateTourObjective(StoryTourState tour, float dt)
+        {
+            if (tour.PendingCapturePath != null) return; // waiting for Draw
+            if (tour.Index >= tour.ObjectiveActions.Count)
+            {
+                TourLog("Objective walkthrough complete.");
+                tour.Phase = 3;
+                tour.Index = 0;
+                tour.Frames = 0;
+                return;
+            }
+            var action = tour.ObjectiveActions[tour.Index];
+            tour.Caption = $"STORY2 objective walkthrough {tour.Index + 1}/{tour.ObjectiveActions.Count}: {action.Label}";
+            tour.ActionTimer += dt;
+            _storyPlayer!.Update(new KeyboardState(), _storyCamera!, 0.0f, _performanceDiagnostics);
+            bool done;
+            try { done = action.Step(tour, dt); }
+            catch (Exception ex)
+            {
+                TourCheck($"Objective action '{action.Label}'", false, ex.Message);
+                done = true;
+            }
+            if (!done && tour.ActionTimer > 20.0f)
+            {
+                TourCheck($"Objective action '{action.Label}' finished in time", false, "timed out");
+                done = true;
+            }
+            if (done)
+            {
+                tour.Index++;
+                tour.ActionTimer = 0.0f;
+                tour.BestDistance = float.MaxValue;
+                tour.SinceProgress = 0.0f;
+            }
+        }
+
+        /// <summary>One frame of walking toward a point with the real controller; true when arrived (or stuck, which fails).</summary>
+        private bool TourMoveToward(StoryTourState tour, string label, float x, float z, float dt)
+        {
+            PlayerCharacter player = _storyPlayer!;
+            CharacterCamera camera = _storyCamera!;
+            Vector3 target = new(x, 0.0f, z);
+            Vector3 offset = target - player.Position;
+            offset.Y = 0;
+            float distance = offset.Length();
+            if (distance < 0.3f)
+            {
+                TourCheck($"Reached '{label}'", true, $"{FormatVector(player.Position)} {_storyScene!.AreaAt(player.Position)?.Id}");
+                return true;
+            }
+            float yaw = MathHelper.ToDegrees(MathF.Atan2(offset.X, offset.Z));
+            camera.SetOrientation(yaw, -8.0f);
+            player.Update(distance > 2.0f ? new KeyboardState(Keys.W, Keys.LeftShift) : new KeyboardState(Keys.W), camera, dt, _performanceDiagnostics);
+            camera.Update(player.Position, dt, recenterMouse: false, _storyScene!);
+            if (distance < tour.BestDistance - 0.02f)
+            {
+                tour.BestDistance = distance;
+                tour.SinceProgress = 0;
+            }
+            else tour.SinceProgress += dt;
+            if (tour.SinceProgress > 3.0f)
+            {
+                TourCheck($"Reached '{label}'", false, $"stuck at {FormatVector(player.Position)} {distance:0.00} m short");
+                player.Teleport(target, yaw);
+                return true;
+            }
+            return false;
         }
 
         private void FinishStoryTour(StoryTourState tour)
