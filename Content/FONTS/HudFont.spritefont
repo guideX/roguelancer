@@ -11,6 +11,15 @@
         <Start>&#32;</Start>
         <End>&#126;</End>
       </CharacterRegion>
+      <!-- En/em dashes (– —) and the right arrow (→) used in UI text. -->
+      <CharacterRegion>
+        <Start>&#8211;</Start>
+        <End>&#8212;</End>
+      </CharacterRegion>
+      <CharacterRegion>
+        <Start>&#8594;</Start>
+        <End>&#8594;</End>
+      </CharacterRegion>
     </CharacterRegions>
   </Asset>
 </XnaContent>

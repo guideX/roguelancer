@@ -20,6 +20,7 @@ internal sealed class StationBarSocialSmokeTest
         RunCase(ValidateDoorTraversal, "door collision follows state", ref passed, ref failed);
         RunCase(ValidateSocialRoles, "bartender and three patron roles", ref passed, ref failed);
         RunCase(ValidateDialoguePayloads, "speaker and bounded dialogue payloads", ref passed, ref failed);
+        RunCase(ValidateSecurityPosts, "security officer posts", ref passed, ref failed);
         RunCase(ValidateSingleInteractionResolution, "one-target social interaction resolution", ref passed, ref failed);
         RunCase(ValidateMissionBoardPlacement, "mission board placement and signage", ref passed, ref failed);
         RunCase(ValidateCourierBartenderDialogue, "courier bartender dialogue", ref passed, ref failed);
@@ -84,11 +85,31 @@ internal sealed class StationBarSocialSmokeTest
             return Fail("bartender/patron role split was incorrect");
         StationSocialNpcDefinition bartender = roles.Single(role => role.Id == "bartender");
         if (bartender.InteractionRadius < 3.0f) return Fail("bartender customer interaction zone is too small for the counter");
+        if (!roles.Where(role => role.Id is "bartender" or "dockhand").All(role => role.IsStaff)
+            || roles.Where(role => role.Id is "rogue-pilot" or "smuggler").Any(role => role.IsStaff))
+            return Fail("staff/patron character model split was incorrect");
+        if (StationBarSocial.GetCharacterAssetId(true) == StationBarSocial.GetCharacterAssetId(false))
+            return Fail("staff and patrons resolved to the same character asset");
         if (roles.Any(role => role.DisplayName.Contains("Adam", StringComparison.OrdinalIgnoreCase)))
             return Fail("temporary asset name leaked into gameplay identity");
         if (roles.Select(role => role.IdleOffset).Distinct().Count() != roles.Count)
             return Fail("social roles do not have independent idle offsets");
         if (roles.Any(role => role.InteractionRadius <= 0.0f)) return Fail("social interaction radius was not configured");
+        return Pass();
+    }
+
+    private static (bool, string) ValidateSecurityPosts()
+    {
+        var posts = StationBarSocial.CreateSecurityPosts();
+        if (posts.Count == 0) return Fail("no security posts were defined");
+        if (posts.Select(post => post.Id).Distinct().Count() != posts.Count) return Fail("security post ids are not unique");
+        var roleIds = StationBarSocial.CreateRoles().Select(role => role.Id).ToHashSet();
+        if (posts.Any(post => roleIds.Contains(post.Id))) return Fail("a security post id collides with a bar role");
+        if (posts.Any(post => string.IsNullOrWhiteSpace(post.Dialogue) || post.InteractionRadius <= 0.0f))
+            return Fail("a security post is missing dialogue or an interaction radius");
+        if (StationBarSocial.SecurityCharacterAssetId == StationBarSocial.StaffCharacterAssetId
+            || StationBarSocial.SecurityCharacterAssetId == StationBarSocial.SharedCharacterAssetId)
+            return Fail("security officers do not have their own character asset");
         return Pass();
     }
 

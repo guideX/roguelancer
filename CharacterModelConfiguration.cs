@@ -34,4 +34,15 @@ public sealed class CharacterModelConfiguration
     /// </summary>
     public static CharacterModelConfiguration AdamMixamo { get; } =
         new("Prototype Adam/Mixamo GuyWalking2.glb (normalized Y-up, local +Z)", Vector3.Backward, 0.0f);
+
+    /// <summary>
+    /// Alex (prison warden), converted from Mixamo FBX with the same
+    /// normalizing pipeline as Adam, so it shares Adam's +Z forward.
+    /// </summary>
+    public static CharacterModelConfiguration AlexMixamo { get; } =
+        new("Prototype Alex/Mixamo AlexWalking.glb (normalized Y-up, local +Z)", Vector3.Backward, 0.0f);
+
+    /// <summary>SWAT (prison security), converted with the same pipeline as Adam and Alex.</summary>
+    public static CharacterModelConfiguration SwatMixamo { get; } =
+        new("Prototype SWAT/Mixamo SwatWalking.glb (normalized Y-up, local +Z)", Vector3.Backward, 0.0f);
 }

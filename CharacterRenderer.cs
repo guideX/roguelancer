@@ -50,10 +50,10 @@ public sealed class CharacterRenderer : IDisposable
     public bool IsGpuSkinningEnabled => _gpuSkinningEnabled;
     public int SourceVertexCount { get; private set; }
     public int PrimitiveCount => _asset.Primitives.Count;
-    public int DrawCallCount => _asset.Primitives.Count;
+    public int DrawCallCount => _gpuSkinningEnabled ? _sharedGraphics.GpuDrawCount : _asset.Primitives.Count;
     public int SourceVertexBytesPerFrame => SourceVertexCount * VertexPositionNormalTexture.VertexDeclaration.VertexStride;
     public int BonePaletteUploadBytesPerFrame => _gpuSkinningEnabled
-        ? _asset.Primitives.Count * CharacterSkinningConstants.MaxBonePaletteSize * 16 * sizeof(float)
+        ? _sharedGraphics.GpuDrawCount * CharacterSkinningConstants.MaxBonePaletteSize * 16 * sizeof(float)
         : 0;
 
     public void SetGpuSkinningEffect(Effect? effect)
@@ -286,27 +286,34 @@ public sealed class CharacterRenderer : IDisposable
 
         for (int primitiveIndex = 0; primitiveIndex < _asset.Primitives.Count; primitiveIndex++)
         {
-            CharacterGpuPrimitive part = _sharedGraphics.GetGpuPrimitive(primitiveIndex);
             CharacterGltfMaterial material = GetMaterial(_asset.Primitives[primitiveIndex].MaterialIndex);
-            using (Measure(diagnostics, "station.character.bone.upload"))
-            {
-                for (int i = 0; i < part.SkinJointIndices.Length; i++)
-                    _gpuPalette[i] = ToXna(_skinPose[part.SkinJointIndices[i]]);
-                effect.Parameters["Bones"]?.SetValue(_gpuPalette);
-            }
             using (Measure(diagnostics, "station.character.effect.setup"))
             {
                 effect.Parameters["BaseColor"]?.SetValue(ToXna(material.BaseColor));
                 effect.Parameters["Texture"]?.SetValue(_sharedGraphics.GetTextureOrWhite(material.TextureIndex));
-                effect.CurrentTechnique.Passes[0].Apply();
             }
-            using (Measure(diagnostics, "station.character.draw.submit"))
+            // A primitive over the palette limit arrives as several chunks,
+            // each with its own joint palette.
+            foreach (CharacterGpuPrimitive part in _sharedGraphics.GetGpuPrimitives(primitiveIndex))
             {
-                _graphicsDevice!.SetVertexBuffer(part.Vertices);
-                _graphicsDevice.Indices = part.Indices;
-                _graphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, _asset.Primitives[primitiveIndex].Indices.Length / 3);
+                using (Measure(diagnostics, "station.character.bone.upload"))
+                {
+                    for (int i = 0; i < part.SkinJointIndices.Length; i++)
+                        _gpuPalette[i] = ToXna(_skinPose[part.SkinJointIndices[i]]);
+                    effect.Parameters["Bones"]?.SetValue(_gpuPalette);
+                }
+                using (Measure(diagnostics, "station.character.effect.setup"))
+                {
+                    effect.CurrentTechnique.Passes[0].Apply();
+                }
+                using (Measure(diagnostics, "station.character.draw.submit"))
+                {
+                    _graphicsDevice!.SetVertexBuffer(part.Vertices);
+                    _graphicsDevice.Indices = part.Indices;
+                    _graphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, part.PrimitiveCount);
+                }
+                diagnostics?.AddCounter("station.character.draw.calls.per.character");
             }
-            diagnostics?.AddCounter("station.character.draw.calls.per.character");
         }
         diagnostics?.AddCounter("station.character.bone.upload.bytes.per.character", BonePaletteUploadBytesPerFrame);
     }

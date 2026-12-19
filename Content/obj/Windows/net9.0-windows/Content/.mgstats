@@ -3,7 +3,7 @@ Source File,Dest File,Processor Type,Content Type,Source File Size,Dest File Siz
 "D:/dev/roguelancer/Content/Debris/débris_Mat_AlbedoTransparency.png","D:/dev/roguelancer/Content/bin/Windows/Content/Debris/débris_Mat_AlbedoTransparency_0.xnb","TextureProcessor","Texture2DContent",1518135,699189,1.0898706
 "D:/dev/roguelancer/Content/debris/debris.fbx","D:/dev/roguelancer/Content/bin/Windows/Content/debris/debris.xnb","ModelProcessor","ModelContent",6802176,202421,2.430155
 "D:/dev/roguelancer/Content/debris/PlanetteDébris_None_AlbedoTransparency.png","D:/dev/roguelancer/Content/bin/Windows/Content/debris/PlanetteDébris_None_AlbedoTransparency_0.xnb","TextureProcessor","Texture2DContent",1205636,699189,1.0217811
-"D:/dev/roguelancer/Content/Fonts/HudFont.spritefont","D:/dev/roguelancer/Content/bin/Windows/Content/Fonts/HudFont.xnb","FontDescriptionProcessor","SpriteFontContent",491,21529,1.1375338
+"D:/dev/roguelancer/Content/Fonts/HudFont.spritefont","D:/dev/roguelancer/Content/bin/Windows/Content/Fonts/HudFont.xnb","FontDescriptionProcessor","SpriteFontContent",795,21670,1.4189985
 "D:/dev/roguelancer/Content/SHAPES/sphere.fbx","D:/dev/roguelancer/Content/bin/Windows/Content/SHAPES/sphere.xnb","ModelProcessor","ModelContent",1785356,4476448,2.2099304
 "D:/dev/roguelancer/Content/SHIPS/PI_TRANSPORT/PI_TRANSPORT.fbx","D:/dev/roguelancer/Content/bin/Windows/Content/SHIPS/PI_TRANSPORT/PI_TRANSPORT.xnb","ModelProcessor","ModelContent",902880,201663,0.0526429
 "D:/dev/roguelancer/Content/SHIPS/scimitar/Scimitar2_cockpit1.png","D:/dev/roguelancer/Content/bin/Windows/Content/SHIPS/scimitar/Scimitar2_cockpit1_0.xnb","TextureProcessor","Texture2DContent",45372,43821,0.1016856

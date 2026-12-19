@@ -26,7 +26,20 @@ public sealed record StationSocialNpcDefinition(
     float IdleOffset,
     StationNpcInteractionRole InteractionRole = StationNpcInteractionRole.Dialogue,
     bool HasFutureMissionHook = false,
-    string ReputationContactProfileName = null);
+    string ReputationContactProfileName = null,
+    bool IsStaff = false);
+
+/// <summary>
+/// A security officer (prison staff, SWAT model) standing guard at a fixed post.
+/// </summary>
+public sealed record StationSecurityPost(
+    string Id,
+    string DisplayName,
+    Vector3 Position,
+    float YawDegrees,
+    float InteractionRadius,
+    string Dialogue,
+    float IdleOffset);
 
 /// <summary>
 /// Bounded Phase 10 social-role data. The shared asset id is intentionally
@@ -36,6 +49,45 @@ public sealed record StationSocialNpcDefinition(
 public static class StationBarSocial
 {
     public const string SharedCharacterAssetId = "prototype-adam";
+
+    /// <summary>
+    /// Temporary staff model (Alex, a prison warden). Every staff role shares
+    /// this one parsed asset; the player, patrons and inmates keep Adam.
+    /// </summary>
+    public const string StaffCharacterAssetId = "prototype-alex";
+
+    /// <summary>Temporary security model (SWAT) shared by every security officer.</summary>
+    public const string SecurityCharacterAssetId = "prototype-swat";
+
+    /// <summary>
+    /// Guard posts: one on the hangar side of the airlock, one in the
+    /// concourse beside the bar entrance. Both stand clear of walkways.
+    /// </summary>
+    public static IReadOnlyList<StationSecurityPost> CreateSecurityPosts()
+    {
+        return new[]
+        {
+            new StationSecurityPost(
+                "security-airlock",
+                "Security Officer",
+                new Vector3(-6.4f, 0.0f, 15.0f),
+                180.0f,
+                2.3f,
+                "Keep moving. Station security is watching.",
+                0.83f),
+            new StationSecurityPost(
+                "security-bar",
+                "Security Officer",
+                new Vector3(-9.2f, 0.0f, 45.6f),
+                90.0f,
+                2.3f,
+                "No weapons drawn in the bar. No exceptions.",
+                1.91f),
+        };
+    }
+
+    public static string GetCharacterAssetId(bool isStaff) =>
+        isStaff ? StaffCharacterAssetId : SharedCharacterAssetId;
 
     public static string GetBartenderMissionLine(Mission mission)
     {
@@ -75,7 +127,8 @@ public static class StationBarSocial
                 new StationDialogue("Bartender", "Drinks are cheap. Trouble costs extra."),
                 2.61f,
                 HasFutureMissionHook: true,
-                ReputationContactProfileName: "Elena Vasquez"),
+                ReputationContactProfileName: "Elena Vasquez",
+                IsStaff: true),
             new StationSocialNpcDefinition(
                 "rogue-pilot",
                 "Rogue Pilot",
@@ -92,7 +145,8 @@ public static class StationBarSocial
                 2.3f,
                 new StationDialogue("Dockhand", "You'd be surprised what comes through this bay."),
                 3.83f,
-                ReputationContactProfileName: "Rex \"Ironjaw\" Torren"),
+                ReputationContactProfileName: "Rex \"Ironjaw\" Torren",
+                IsStaff: true),
             new StationSocialNpcDefinition(
                 "smuggler",
                 "Smuggler",

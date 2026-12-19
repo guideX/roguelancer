@@ -542,7 +542,7 @@ namespace Roguelancer {
 
         private int RequestedStationNpcCount => _runPerformanceDiagnostics
             ? Math.Max(0, _performanceCharacterCount - 1)
-            : StationBarSocial.CreateRoles().Count + 3;
+            : StationBarSocial.CreateRoles().Count + StationBarSocial.CreateSecurityPosts().Count + 3;
         private bool UseSyntheticPerformancePlacement => _runPerformanceDiagnostics &&
             (_performanceCharacterCount != 8 || _performanceVisibleCharacterCount >= 0);
 
@@ -1078,6 +1078,9 @@ namespace Roguelancer {
             // Load font for HUD text
             try {
                 _font = Content.Load<SpriteFont>("Fonts/HudFont");
+                // Draw any glyph the font lacks as '?' instead of throwing
+                // mid-frame (e.g. a station or ship name with an accent).
+                _font.DefaultCharacter = '?';
                 Console.WriteLine("HUD Font loaded successfully!");
             } catch (Exception ex) {
                 _font = null;
@@ -7535,6 +7538,8 @@ namespace Roguelancer {
                     clips[CharacterAnimationState.Jump] = LoadStationAnimation(root, "GuyJumping.glb") ?? forward;
                     return new CharacterAsset("prototype-adam", model, clips, CharacterModelConfiguration.AdamMixamo);
                 });
+                CharacterAsset staffAsset = LoadStationStaffCharacterAsset(AlexStaffModel) ?? prototypeAdam;
+                CharacterAsset securityAsset = LoadStationStaffCharacterAsset(SwatStaffModel) ?? staffAsset;
 
                 player = new PlayerCharacter(prototypeAdam, _stationTestScene, _stationCharacterSkinningEffect);
                 if (RequestedStationNpcCount >= 1)
@@ -7543,7 +7548,7 @@ namespace Roguelancer {
                     npcs.Add(new StationNpc(
                         "dock-technician",
                         "Dock Technician",
-                        prototypeAdam,
+                        staffAsset,
                         position,
                         _stationTestScene.DockTechnicianYawDegrees,
                         2.4f,
@@ -7558,7 +7563,7 @@ namespace Roguelancer {
                     npcs.Add(new StationNpc(
                         "station-attendant",
                         "Station Attendant",
-                        prototypeAdam,
+                        staffAsset,
                         position,
                         _stationTestScene.StationAttendantYawDegrees,
                         2.4f,
@@ -7573,12 +7578,27 @@ namespace Roguelancer {
                     npcs.Add(new StationNpc(
                         "ship-dealer",
                         "Ship Dealer",
-                        prototypeAdam,
+                        staffAsset,
                         position,
                         _stationTestScene.ShipDealerYawDegrees,
                         2.4f,
                         "I've got ships available, but the sales terminal isn't online yet.",
                         2.17f,
+                        interactive: true,
+                        skinningEffect: _stationCharacterSkinningEffect));
+                }
+                foreach (StationSecurityPost post in StationBarSocial.CreateSecurityPosts())
+                {
+                    if (npcs.Count >= RequestedStationNpcCount) break;
+                    npcs.Add(new StationNpc(
+                        post.Id,
+                        post.DisplayName,
+                        securityAsset,
+                        UseSyntheticPerformancePlacement ? GetPerformanceNpcPosition(npcs.Count) : post.Position,
+                        UseSyntheticPerformancePlacement ? 180.0f : post.YawDegrees,
+                        post.InteractionRadius,
+                        post.Dialogue,
+                        post.IdleOffset,
                         interactive: true,
                         skinningEffect: _stationCharacterSkinningEffect));
                 }
@@ -7592,7 +7612,7 @@ namespace Roguelancer {
                     npcs.Add(new StationNpc(
                         role.Id,
                         role.DisplayName,
-                        prototypeAdam,
+                        role.IsStaff ? staffAsset : prototypeAdam,
                         position,
                         performancePlacement ? 180.0f : role.YawDegrees,
                         role.InteractionRadius,
@@ -7677,6 +7697,71 @@ namespace Roguelancer {
             }
             string? match = candidates.FirstOrDefault(path => File.Exists(Path.Combine(path, "Models", "GuyWalking2.glb")));
             return match ?? candidates[0];
+        }
+
+        /// <summary>A temporary staff model: asset id, folder under Content/Characters, and file prefix.</summary>
+        private readonly record struct StationStaffModel(string AssetId, string DisplayName, string FolderName, string FilePrefix, CharacterModelConfiguration Configuration);
+
+        // Alex (prison warden): all existing station staff roles.
+        private static readonly StationStaffModel AlexStaffModel =
+            new(StationBarSocial.StaffCharacterAssetId, "Alex", "Alex", "Alex", CharacterModelConfiguration.AlexMixamo);
+
+        // SWAT (prison security): the security officers posted around the station.
+        private static readonly StationStaffModel SwatStaffModel =
+            new(StationBarSocial.SecurityCharacterAssetId, "SWAT", "Swat", "Swat", CharacterModelConfiguration.SwatMixamo);
+
+        /// <summary>
+        /// Loads one staff model. Returns null when its assets are missing or
+        /// fail to load, so that staff fall back to Adam instead of breaking
+        /// the station scene. Clips missing from a pack fall back to its walk.
+        /// </summary>
+        private CharacterAsset? LoadStationStaffCharacterAsset(StationStaffModel staffModel)
+        {
+            string modelFileName = $"{staffModel.FilePrefix}Walking.glb";
+            string? root = ResolveStationStaffCharacterAssetRoot(staffModel.FolderName, modelFileName);
+            if (root == null) {
+                Console.WriteLine($"[STATION TEST] {staffModel.DisplayName} staff model not found ({modelFileName}); those staff will use Adam");
+                return null;
+            }
+            try {
+                return _stationCharacterAssets.GetOrAdd(staffModel.AssetId, () =>
+                {
+                    Console.WriteLine($"[STATION TEST] Loading shared {staffModel.DisplayName} staff assets from {root}");
+                    string modelPath = Path.Combine(root, "Models", modelFileName);
+                    (CharacterGltfAsset model, CharacterGltfAnimationClip forward) = CharacterGltfAsset.LoadWithAnimation(modelPath, extractImages: true);
+                    CharacterGltfAnimationClip? Optional(string clip) =>
+                        File.Exists(Path.Combine(root, "Animations", $"{staffModel.FilePrefix}{clip}.glb"))
+                            ? LoadStationAnimation(root, $"{staffModel.FilePrefix}{clip}.glb")
+                            : null;
+                    Dictionary<CharacterAnimationState, CharacterGltfAnimationClip?> clips = new();
+                    clips[CharacterAnimationState.WalkForward] = forward;
+                    clips[CharacterAnimationState.Idle] = Optional("Idle") ?? forward;
+                    clips[CharacterAnimationState.WalkBackward] = Optional("WalkingBackwards") ?? forward;
+                    clips[CharacterAnimationState.RunForward] = Optional("Running") ?? forward;
+                    clips[CharacterAnimationState.StrafeLeft] = Optional("StrafeLeft") ?? forward;
+                    clips[CharacterAnimationState.StrafeRight] = Optional("StrafeRight") ?? forward;
+                    // Staff packs have no jump clip; staff NPCs never jump.
+                    clips[CharacterAnimationState.Jump] = Optional("Jumping") ?? forward;
+                    return new CharacterAsset(staffModel.AssetId, model, clips, staffModel.Configuration);
+                });
+            }
+            catch (Exception ex) {
+                Console.WriteLine($"[STATION TEST] {staffModel.DisplayName} staff model failed to load; those staff will use Adam: {ex}");
+                return null;
+            }
+        }
+
+        private static string? ResolveStationStaffCharacterAssetRoot(string folderName, string modelFileName)
+        {
+            string configured = Environment.GetEnvironmentVariable("ROGUELANCER_STAFF_CHARACTER_ASSETS") ?? string.Empty;
+            List<string> candidates = new();
+            if (!string.IsNullOrWhiteSpace(configured)) candidates.Add(Path.Combine(configured, folderName));
+            candidates.Add(Path.Combine(Directory.GetCurrentDirectory(), "Content", "Characters", folderName));
+            DirectoryInfo? directory = new(AppContext.BaseDirectory);
+            for (int i = 0; i < 7 && directory != null; i++, directory = directory.Parent) {
+                candidates.Add(Path.Combine(directory.FullName, "Content", "Characters", folderName));
+            }
+            return candidates.FirstOrDefault(path => File.Exists(Path.Combine(path, "Models", modelFileName)));
         }
 
         protected override void Dispose(bool disposing)
