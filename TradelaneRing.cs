@@ -6,7 +6,8 @@ using System.Linq;
 namespace Roguelancer {
     /// <summary>
     /// Represents a single tradelane ring in space.
-    /// Renders the TRACK_RING 3D model and an energy pulse effect when active.
+    /// Lanes using the LANE_RING asset are drawn by <see cref="TradeLaneRenderer"/>;
+    /// Draw/DrawEnergyEffect remain as the legacy path for other models.
     /// </summary>
     public class TradelaneRing : SpaceObject {
         public enum RingType { Start, Intermediate, End }
@@ -71,6 +72,9 @@ namespace Roguelancer {
         public bool IsOperational => !IsDestroyed;
 
         public int SegmentIndex => Index;
+
+        /// <summary>0..1 strength of the pass-through pulse (presentation only).</summary>
+        public float PulseIntensity => IsPulsing ? MathHelper.Clamp(_pulseTimer / PulseDuration, 0f, 1f) : 0f;
 
         private float _pulseTimer;
         private const float PulseDuration = 0.6f;

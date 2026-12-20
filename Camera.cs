@@ -30,8 +30,26 @@ namespace Roguelancer
         public bool IsTurretViewActive => _currentView == CameraView.Turret;
         public bool IsRearViewActive => _currentView == CameraView.Rear;
 
+        private float _aspectRatio = 16f / 9f;
+        private float _fieldOfViewDegrees = 60f;
+
+        public float FieldOfViewDegrees => _fieldOfViewDegrees;
+
+        /// <summary>
+        /// Adjusts the vertical field of view (used by trade-lane travel to sell speed).
+        /// </summary>
+        public void SetFieldOfView(float degrees)
+        {
+            degrees = MathHelper.Clamp(degrees, 30f, 100f);
+            if (Math.Abs(degrees - _fieldOfViewDegrees) < 0.01f)
+                return;
+            _fieldOfViewDegrees = degrees;
+            Projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(degrees), _aspectRatio, 0.1f, 100000f);
+        }
+
         public Camera(float aspectRatio)
         {
+            _aspectRatio = aspectRatio > 0f ? aspectRatio : 16f / 9f;
             Projection = Matrix.CreatePerspectiveFieldOfView(
                 MathHelper.ToRadians(60), // 60-degree FOV
                 aspectRatio,

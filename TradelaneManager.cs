@@ -35,8 +35,12 @@ namespace Roguelancer
         private bool _isAutoOrienting;
         private TradelaneRing _autoOrientTarget;
         private TradeLane _autoOrientLane;
+        private TradeLaneRenderer _renderer;
 
         public bool IsInTransit => _activeLane?.IsActive == true;
+
+        /// <summary>0..1 eased in-lane travel intensity for camera presentation (FOV, streaks).</summary>
+        public float TransitVisualIntensity => _renderer?.TransitIntensity ?? 0f;
         public int CurrentSystemIndex { get; private set; } = 1;
 
         private static readonly JsonSerializerOptions JsonOptions = new()
@@ -135,9 +139,15 @@ namespace Roguelancer
             if (content == null)
                 return;
 
+            _renderer ??= TradeLaneRenderer.TryCreate(content, _graphicsDevice);
+
             foreach (TradeLane lane in _tradeLanes)
             {
-                string modelPath = string.IsNullOrWhiteSpace(lane.Config.ModelPath)
+                if (_renderer?.IsReady == true && TradeLaneRenderer.UsesLaneRingAsset(lane))
+                    continue; // drawn by the shared lane ring renderer
+
+                string modelPath = string.IsNullOrWhiteSpace(lane.Config.ModelPath) ||
+                                   TradeLaneRenderer.UsesLaneRingAsset(lane)
                     ? "BASES/TRACK_RING/TRACK_RING"
                     : lane.Config.ModelPath;
                 try
@@ -226,6 +236,7 @@ namespace Roguelancer
                 }
             }
 
+            _renderer?.Update(deltaTime, playerShip, _activeLane);
             _prevKeys = keyboardState;
         }
 
@@ -574,20 +585,40 @@ namespace Roguelancer
 
         public void Draw3D(Matrix view, Matrix projection, Vector3 lightDirection)
         {
+            bool modern = _renderer?.IsReady == true;
+            if (modern)
+                _renderer.DrawStructures(_tradeLanes, view, projection, lightDirection, _activeLane);
             foreach (TradeLane lane in _tradeLanes)
-                lane.Draw(view, projection, lightDirection);
+            {
+                if (!modern || !TradeLaneRenderer.UsesLaneRingAsset(lane))
+                    lane.Draw(view, projection, lightDirection);
+            }
         }
 
         public void DrawEnergyEffects(Matrix view, Matrix projection)
         {
+            bool modern = _renderer?.IsReady == true;
+            if (modern)
+                _renderer.DrawEffects(_tradeLanes, view, projection, _activeLane);
             foreach (TradeLane lane in _tradeLanes)
-                lane.DrawEnergyEffects(view, projection);
+            {
+                if (!modern || !TradeLaneRenderer.UsesLaneRingAsset(lane))
+                    lane.DrawEnergyEffects(view, projection);
+            }
         }
 
         public void DrawHUD(SpriteBatch spriteBatch)
         {
             if (spriteBatch == null || _pixel == null || _font == null || _graphicsDevice == null)
                 return;
+
+            float flash = _renderer?.EntryFlash ?? 0f;
+            if (flash > 0f)
+            {
+                // brief cyan-white wash as the lane field grabs the ship
+                Viewport vp = _graphicsDevice.Viewport;
+                spriteBatch.Draw(_pixel, new Rectangle(0, 0, vp.Width, vp.Height), new Color(150, 220, 255) * (0.32f * flash * flash));
+            }
 
             if (IsInTransit && _activeLane != null)
             {

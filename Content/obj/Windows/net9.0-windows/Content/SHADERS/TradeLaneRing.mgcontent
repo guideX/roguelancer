@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <SourceFile>D:/dev/roguelancer/Content/SHADERS/TradeLaneRing.fx</SourceFile>
+  <SourceTime>2026-12-20T12:58:28.2051515-08:00</SourceTime>
+  <DestFile>D:/dev/roguelancer/Content/bin/Windows/Content/SHADERS/TradeLaneRing.xnb</DestFile>
+  <DestTime>2026-12-20T13:02:21.1485034-08:00</DestTime>
+  <Importer>EffectImporter</Importer>
+  <ImporterTime>2025-10-20T07:25:32-07:00</ImporterTime>
+  <Processor>EffectProcessor</Processor>
+  <ProcessorTime>2025-10-20T07:25:32-07:00</ProcessorTime>
+  <Parameters>
+    <Key>DebugMode</Key>
+    <Value>Auto</Value>
+  </Parameters>
+  <Dependencies />
+  <BuildAsset />
+  <BuildOutput />
+</PipelineBuildEvent>

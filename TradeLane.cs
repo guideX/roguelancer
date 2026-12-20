@@ -754,6 +754,9 @@ namespace Roguelancer
         private bool OwnsEntryRing(TradelaneRing ring, TradeLaneDirection direction) =>
             ReferenceEquals(ring, GetEntryRing(direction));
 
+        /// <summary>Read-only view of segment availability for presentation (renderer dims disrupted rings).</summary>
+        public bool IsRingSegmentOperational(int ringIndex) => IsRingOperational(ringIndex);
+
         private bool IsRingOperational(int ringIndex)
         {
             if (ringIndex < 0 || ringIndex >= ForwardRings.Count || ringIndex >= ReverseRings.Count)

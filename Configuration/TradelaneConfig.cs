@@ -59,7 +59,7 @@ namespace Roguelancer.Configuration {
         public int RingColorB { get; set; } = 255;
 
         [JsonPropertyName("model_path")]
-        public string ModelPath { get; set; } = "BASES/TRACK_RING/TRACK_RING";
+        public string ModelPath { get; set; } = "BASES/LANE_RING/lane_ring";
 
         /// <summary>
         /// Vertical offset between the top and bottom ring at each position.

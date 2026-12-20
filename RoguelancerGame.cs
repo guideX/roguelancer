@@ -317,6 +317,12 @@ namespace Roguelancer {
         private readonly bool _runPoliceEnforcementSmoke;
         private readonly bool _runPoliceFugitiveSmoke;
         private readonly bool _runTrafficSmoke;
+        // Dev-only: --lane-review [approach|enter] parks the ship in front of the
+        // first trade lane of the start system for visual review of the rings.
+        private readonly string _laneReviewMode;
+        private bool _laneReviewApplied;
+        private bool _laneReviewSystemSwitched;
+        private float _laneReviewTimer;
         private readonly bool _runLootSmoke;
         private readonly bool _runCombatSalvageSmoke;
         private readonly bool _runEquipmentSalvageSmoke;
@@ -461,6 +467,12 @@ namespace Roguelancer {
             _runPoliceEnforcementSmoke = args?.Any(arg => string.Equals(arg, "--police-enforcement-smoke", StringComparison.OrdinalIgnoreCase)) == true;
             _runPoliceFugitiveSmoke = args?.Any(arg => string.Equals(arg, "--police-fugitive-smoke", StringComparison.OrdinalIgnoreCase)) == true;
             _runTrafficSmoke = args?.Any(arg => string.Equals(arg, "--traffic-smoke", StringComparison.OrdinalIgnoreCase)) == true;
+            int laneReviewIndex = args == null ? -1 : Array.FindIndex(args, arg => string.Equals(arg, "--lane-review", StringComparison.OrdinalIgnoreCase));
+            if (laneReviewIndex >= 0)
+            {
+                _laneReviewMode = laneReviewIndex + 1 < args.Length && !args[laneReviewIndex + 1].StartsWith("--") ? args[laneReviewIndex + 1].ToLowerInvariant() : "approach";
+                Console.WriteLine($"[LANE-REVIEW] mode={_laneReviewMode}");
+            }
             _runLootSmoke = args?.Any(arg => string.Equals(arg, "--loot-smoke", StringComparison.OrdinalIgnoreCase)) == true;
             _runCombatSalvageSmoke = args?.Any(arg => string.Equals(arg, "--combat-salvage-smoke", StringComparison.OrdinalIgnoreCase)) == true;
             _runEquipmentSalvageSmoke = args?.Any(arg => string.Equals(arg, "--equipment-salvage-smoke", StringComparison.OrdinalIgnoreCase)) == true;
@@ -3733,6 +3745,7 @@ namespace Roguelancer {
             // call count. The dealer advances even while the station terminal
             // is closed, and applies work lazily only to accessed markets.
             _commodityDealer?.AdvanceTime(gameTime.ElapsedGameTime.TotalSeconds);
+            ApplyLaneReview(deltaTime);
 
             if (_performanceAutoStation && !_stationTestMode && gameTime.TotalGameTime.TotalSeconds >= 2.0)
             {
@@ -4248,6 +4261,10 @@ namespace Roguelancer {
 
             // Update camera shake
             _camera.UpdateShake(deltaTime);
+
+            // Trade-lane travel widens the view as the lane accelerates the ship
+            float laneIntensity = _tradelaneManager?.TransitVisualIntensity ?? 0f;
+            _camera.SetFieldOfView(60f + 14f * laneIntensity);
 
             // Update camera to follow ship with more responsive smoothing
             _camera.Follow(_playerShip.Position, _playerShip.Forward, _playerShip.Up, 0.3f); // Increased from 0.1f to reduce flopping
@@ -7781,6 +7798,7 @@ namespace Roguelancer {
             _prevKeys = Keyboard.GetState();
             _prevMouseState = Mouse.GetState();
             _performanceDiagnostics.BeginEndDraw();
+            CaptureLaneReviewFrame();
             try
             {
                 base.EndDraw();
@@ -7937,6 +7955,7 @@ namespace Roguelancer {
             GraphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
 
             foreach (var marker in _markers) {
+                if (_laneReviewMode != null) break; // clean captures for --lane-review
                 marker.Draw(_camera.View, _camera.Projection);
             }
 
@@ -8993,6 +9012,90 @@ namespace Roguelancer {
             }
 
             Console.WriteLine($"[SYSTEM CHANGE] Player positioned at {arrivalPos}");
+        }
+    
+        // capture times (seconds after launch) for --lane-review; the game exits after the last one
+        private static readonly float[] LaneReviewCaptureTimes = { 2.6f, 3.35f, 3.9f, 4.6f, 6.0f, 8.0f };
+        private int _laneReviewCaptureIndex;
+
+        private void CaptureLaneReviewFrame()
+        {
+            if (_laneReviewMode == null || !_laneReviewApplied || _laneReviewCaptureIndex >= LaneReviewCaptureTimes.Length)
+                return;
+            if (_laneReviewTimer < LaneReviewCaptureTimes[_laneReviewCaptureIndex])
+                return;
+            try
+            {
+                int w = GraphicsDevice.PresentationParameters.BackBufferWidth;
+                int h = GraphicsDevice.PresentationParameters.BackBufferHeight;
+                var data = new Color[w * h];
+                GraphicsDevice.GetBackBufferData(data);
+                using var texture = new Texture2D(GraphicsDevice, w, h);
+                texture.SetData(data);
+                string dir = System.IO.Path.Combine(AppContext.BaseDirectory, "lane-review");
+                System.IO.Directory.CreateDirectory(dir);
+                string path = System.IO.Path.Combine(dir, $"{_laneReviewMode}_{_laneReviewCaptureIndex}.png");
+                using (var stream = System.IO.File.Create(path))
+                    texture.SaveAsPng(stream, w, h);
+                Console.WriteLine($"[LANE-REVIEW] Captured {path}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[LANE-REVIEW] Capture failed: {ex.Message}");
+            }
+            _laneReviewCaptureIndex++;
+            if (_laneReviewCaptureIndex >= LaneReviewCaptureTimes.Length)
+                Exit();
+        }
+
+        private void ApplyLaneReview(float deltaTime)
+        {
+            if (_laneReviewMode == null)
+                return;
+            if (_playerShip == null || _tradelaneManager == null)
+            {
+                Console.WriteLine($"[LANE-REVIEW] waiting ship={_playerShip != null} lanes={_tradelaneManager != null}");
+                return;
+            }
+            _laneReviewTimer += deltaTime;
+            TradeLane lane = _tradelaneManager.GetTradeLanes().FirstOrDefault();
+            if (lane == null)
+            {
+                if (!_laneReviewSystemSwitched && _laneReviewTimer > 0.5f)
+                {
+                    _laneReviewSystemSwitched = true;
+                    _laneReviewTimer = 0f;
+                    Console.WriteLine("[LANE-REVIEW] no lane here; switching to system 1");
+                    HandleSystemChange(1, null);
+                }
+                return;
+            }
+            TradelaneRing entry = lane.GetEntryRing(TradeLaneDirection.Forward);
+            if (entry == null)
+                return;
+            if (!_laneReviewApplied && _laneReviewTimer > 1.0f)
+            {
+                _laneReviewApplied = true;
+                Vector3 forward = lane.GetTravelForward(TradeLaneDirection.Forward);
+                float standOff = _laneReviewMode == "enter" ? 300f : 900f;
+                _playerShip.Position = entry.Position - forward * standOff + Vector3.Up * 20f;
+                _playerShip.Velocity = Vector3.Zero;
+                _playerShip.SetFacing(forward);
+                if (_laneReviewMode == "overview")
+                {
+                    // off to the side, looking down the length of the lane
+                    Vector3 side = Vector3.Normalize(Vector3.Cross(forward, Vector3.Up));
+                    _playerShip.Position = entry.Position - forward * 700f + side * 420f + Vector3.Up * 160f;
+                    Vector3 target = entry.Position + forward * 6000f;
+                    _playerShip.SetFacing(Vector3.Normalize(target - _playerShip.Position));
+                }
+                Console.WriteLine($"[LANE-REVIEW] Parked {standOff:0} before {lane.Config.Name} entry at {entry.Position}");
+            }
+            if (_laneReviewMode == "enter" && _laneReviewApplied && _laneReviewTimer > 3.0f && !_tradelaneManager.IsInTransit && _laneReviewTimer < 3.2f)
+            {
+                bool entered = _tradelaneManager.TryEnterTradelaneAt(entry, _playerShip);
+                Console.WriteLine($"[LANE-REVIEW] Enter lane: {entered}");
+            }
         }
     }
 }
