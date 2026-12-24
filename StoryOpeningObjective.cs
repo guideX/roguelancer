@@ -171,6 +171,21 @@ public sealed class StoryOpeningObjective
     public bool HasFlag(string flag) => _flags.Contains(flag);
     public bool WasRewardGranted(string rewardId) => _grantedRewards.Contains(rewardId);
 
+    public bool IsObjectiveCompleted(string objectiveId) => _completedObjectives.Contains(objectiveId);
+
+    // Later objectives (StoryEscapePlanning) keep their progress in this same
+    // record, as flags and completed objective ids. STORY2 builds already
+    // round-trip ids they do not know, so the schema version is unchanged.
+    internal bool AddFlag(string flag) => Changed(_flags.Add(flag));
+    internal bool RemoveFlag(string flag) => Changed(_flags.Remove(flag));
+    internal bool CompleteObjective(string objectiveId) => Changed(_completedObjectives.Add(objectiveId));
+
+    private bool Changed(bool changed)
+    {
+        if (changed) Revision++;
+        return changed;
+    }
+
     /// <summary>Forgets per-visit dialogue cycling; persistent progress is untouched.</summary>
     public void ResetTransientState() => _lineCursor.Clear();
 
@@ -516,7 +531,8 @@ public static class StoryOpeningInteractions
         IReadOnlyList<StationInteraction> sceneInteractions,
         IReadOnlyList<OnFootCharacter> population,
         StoryOpeningObjective objective,
-        Action<StoryInteractionResult> onResult)
+        Action<StoryInteractionResult> onResult,
+        StoryPlanningHooks? planning = null)
     {
         List<StationInteraction> result = new();
         foreach (StationInteraction interaction in sceneInteractions)
@@ -538,9 +554,17 @@ public static class StoryOpeningInteractions
         {
             if (!StoryOpeningObjective.InteractiveNpcNames.TryGetValue(npc.Id, out string? name)) continue;
             string id = npc.Id;
-            result.Add(new StationInteraction(id, npc.Position, TalkRadius, name, "Press E to talk",
-                () => onResult(objective.Talk(id))));
+            OnFootCharacter character = npc;
+            result.Add(new StationInteraction(id, npc.Position, TalkRadius, name, "Press E to talk", () =>
+            {
+                planning?.OnTalk(id);
+                if (planning?.Planning.BeginConversation(id) is { } prompt) planning.OnPrompt(prompt);
+                else onResult(planning?.Planning.Talk(id) ?? objective.Talk(id));
+            }, () => character.Position)); // patrolling guards keep their prompt with them
         }
+        if (planning?.Planning.Step == StoryEscapeStep.WatchTheRound)
+            result.Add(new StationInteraction(StoryEscapeIds.WatchSpotId, StoryRoundWatch.SpotPosition, StoryRoundWatch.SpotRadius,
+                "Bars outside your cell", "Press E to watch the block", planning.OnWatch));
         return result;
     }
 }

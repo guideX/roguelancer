@@ -171,6 +171,13 @@ public sealed class DetentionFacilityScene : IInteriorEnvironment, IDisposable
     /// <summary>Replaces the NPC collision footprints. Called by <see cref="DetentionPopulation"/>.</summary>
     public void SetCharacterObstacles(IEnumerable<CharacterObstacle> obstacles) => _characterObstacles = obstacles.ToArray();
 
+    /// <summary>Moves one NPC footprint with its patrolling character.</summary>
+    public void MoveCharacterObstacle(string id, Vector3 position)
+    {
+        for (int i = 0; i < _characterObstacles.Length; i++)
+            if (_characterObstacles[i].Id == id) _characterObstacles[i] = _characterObstacles[i] with { Position = position };
+    }
+
     /// <summary>True when a standing capsule at <paramref name="position"/> overlaps an NPC footprint.</summary>
     public bool OverlapsCharacter(Vector3 position, float radius, out string npcId)
     {

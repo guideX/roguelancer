@@ -123,9 +123,11 @@ public sealed record StoryPlacementIssue(string NpcId, string Problem);
 public sealed class DetentionPopulation : IDisposable
 {
     private readonly List<OnFootCharacter> _characters = new();
+    private readonly List<StoryGuardPatrol> _patrols = new();
     private DetentionFacilityScene? _scene;
 
     public IReadOnlyList<OnFootCharacter> Characters => _characters;
+    public IReadOnlyList<StoryGuardPatrol> Patrols => _patrols;
     public bool IsPopulated => _characters.Count > 0;
     public int PopulateCount { get; private set; }
     public int GenuineCount => _characters.Count(c => c.HasGenuineModel);
@@ -147,13 +149,19 @@ public sealed class DetentionPopulation : IDisposable
             _characters.Add(character);
         }
         scene.SetCharacterObstacles(_characters.Select(c => new CharacterObstacle(c.Id, c.Position, OnFootCharacter.CollisionRadius, OnFootCharacter.Height)));
+        foreach (StoryPatrolRoute route in StoryGuardPatrolPlan.Routes)
+            if (Find(route.NpcId) is { } guard) _patrols.Add(new StoryGuardPatrol(route, guard, scene));
         PopulateCount++;
     }
 
-    public void Update(float deltaSeconds)
+    /// <param name="playerPosition">Where Adam is, so patrolling guards give way to him.</param>
+    public void Update(float deltaSeconds, Vector3? playerPosition = null)
     {
+        foreach (StoryGuardPatrol patrol in _patrols) patrol.Update(deltaSeconds, playerPosition);
         foreach (OnFootCharacter character in _characters) character.Update(deltaSeconds);
     }
+
+    public StoryGuardPatrol? FindPatrol(string npcId) => _patrols.FirstOrDefault(p => p.NpcId == npcId);
 
     public OnFootCharacter? Find(string npcId) => _characters.FirstOrDefault(c => c.Id == npcId);
 
@@ -162,6 +170,7 @@ public sealed class DetentionPopulation : IDisposable
     {
         foreach (OnFootCharacter character in _characters) character.Dispose();
         _characters.Clear();
+        _patrols.Clear();
         _scene?.SetCharacterObstacles(Array.Empty<CharacterObstacle>());
         _scene = null;
     }

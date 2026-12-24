@@ -10,10 +10,14 @@ namespace Roguelancer;
 /// </summary>
 public sealed class StationInteraction
 {
-    public StationInteraction(string id, Vector3 position, float radius, string displayLabel, string actionLabel, Action action)
+    private readonly Vector3 _position;
+    private readonly Func<Vector3> _positionSource; // set only for targets that move (STORY3 patrolling guards)
+
+    public StationInteraction(string id, Vector3 position, float radius, string displayLabel, string actionLabel, Action action, Func<Vector3> positionSource = null)
     {
         Id = id;
-        Position = position;
+        _position = position;
+        _positionSource = positionSource;
         Radius = radius;
         DisplayLabel = displayLabel;
         ActionLabel = actionLabel;
@@ -21,7 +25,7 @@ public sealed class StationInteraction
     }
 
     public string Id { get; }
-    public Vector3 Position { get; }
+    public Vector3 Position => _positionSource != null ? _positionSource() : _position;
     public float Radius { get; }
     public string DisplayLabel { get; }
     public string ActionLabel { get; }

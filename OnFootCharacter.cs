@@ -26,6 +26,7 @@ public sealed class OnFootCharacter : IDisposable
     private readonly CharacterRenderer? _renderer;
     private readonly float _idlePhase;
     private float _placeholderTime;
+    private float _animationRate = 1.0f;
 
     /// <param name="standInAsset">
     /// Optional owner-approved temporary stand-in (the shared Prototype Adam
@@ -41,6 +42,8 @@ public sealed class OnFootCharacter : IDisposable
         Asset = resolution.IsGenuine ? asset : standInAsset;
         IsStandIn = !resolution.IsGenuine && standInAsset != null;
         _idlePhase = placement.IdleOffsetSeconds;
+        Position = placement.Position;
+        YawDegrees = placement.YawDegrees;
         if (Asset != null)
         {
             _animation = new CharacterAnimationController(Asset.Model, Asset.Animations);
@@ -57,8 +60,9 @@ public sealed class OnFootCharacter : IDisposable
     public StoryNpcRole Role => Placement.Role;
     public string FactionId => Placement.FactionId;
     public string DefinitionId => Placement.DefinitionId;
-    public Vector3 Position => Placement.Position;
-    public float YawDegrees => Placement.YawDegrees;
+    /// <summary>Current position: the placement, unless a patrol (<see cref="StoryGuardPatrol"/>) has moved this character.</summary>
+    public Vector3 Position { get; private set; }
+    public float YawDegrees { get; private set; }
     /// <summary>No skinned model at all: drawn as the labelled role mannequin.</summary>
     public bool IsPlaceholder => Asset == null;
     /// <summary>Drawn with the temporary stand-in model because the role's own model is missing.</summary>
@@ -93,8 +97,28 @@ public sealed class OnFootCharacter : IDisposable
 
     public void Update(float deltaSeconds)
     {
-        if (_animation != null) _animation.Update(deltaSeconds);
+        if (_animation != null) _animation.Update(deltaSeconds * _animationRate);
         else _placeholderTime += deltaSeconds;
+    }
+
+    /// <summary>Sets the transform. The caller owns collision and the scene's character obstacle.</summary>
+    internal void MoveTo(Vector3 position, float yawDegrees)
+    {
+        Position = position;
+        YawDegrees = MathHelper.ToDegrees(MathHelper.WrapAngle(MathHelper.ToRadians(yawDegrees)));
+    }
+
+    /// <summary>
+    /// Selects the walk or idle clip. A look without a walk clip keeps its
+    /// idle, and the clip's root travel is already stripped, so the patrol
+    /// alone moves the character. <paramref name="playbackRate"/> matches the
+    /// authored stride to the patrol speed.
+    /// </summary>
+    internal void SetWalking(bool walking, float playbackRate = 1.0f)
+    {
+        bool useWalk = walking && _animation?.HasClip(CharacterAnimationState.WalkForward) == true;
+        _animation?.SetState(useWalk ? CharacterAnimationState.WalkForward : CharacterAnimationState.Idle);
+        _animationRate = useWalk ? playbackRate : 1.0f;
     }
 
     public void LoadGraphics(GraphicsDevice graphicsDevice)

@@ -47,6 +47,12 @@ namespace Roguelancer {
         // Persistent progress survives exit/re-entry; transient state does not.
         private StoryOpeningObjective? _storyObjective;
         private StoryProgressStore? _storyProgressStore;
+        // STORY3 escape planning: persistent steps live in the same story progress;
+        // the open choice and the observation are per-visit only.
+        private StoryEscapePlanning? _storyPlanning;
+        private StoryChoicePrompt? _storyPrompt;
+        private int _storyPromptIndex;
+        private readonly StoryRoundWatch _storyWatch = new();
         private string _storySaveStatus = string.Empty;
         private float _storySaveStatusRemaining;
 
@@ -123,9 +129,14 @@ namespace Roguelancer {
             PopulateStoryFacility();
             EnsureStoryProgressLoaded();
             _storyObjective!.ResetTransientState();
+            _storyPlanning!.ResetTransientState();
+            _storyPrompt = null;
+            _storyWatch.Stop();
             RebuildStoryInteractions();
-            _storyMessage = _storyObjective.IsComplete
+            _storyMessage = _storyPlanning.IsComplete
                 ? "Cell A-3, Liberty Navy Detention Facility LNDF-04."
+                : _storyPlanning.IsUnlocked
+                ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyPlanning.StepText}."
                 : $"You wake in cell A-3. Liberty Navy Detention Facility LNDF-04. Objective: {_storyObjective.StepText}.";
             _storyMessageRemaining = 7.0f;
             _storyEscapeHeld = keyboardState.IsKeyDown(Keys.Escape);
@@ -145,6 +156,8 @@ namespace Roguelancer {
             if (!_storyMode) return;
             _storyMode = false;
             _storyInteractions.Clear();
+            _storyPrompt = null;
+            _storyWatch.Stop();
             _storyPopulation.Clear();
             Console.WriteLine("[STORY2] Population cleared on exit (shared character assets stay cached).");
             _storyMessage = string.Empty;
@@ -293,7 +306,8 @@ namespace Roguelancer {
             StoryProgressLoadStatus status = _storyProgressStore.TryLoad(out StoryProgressData? data, out string detail);
             List<string> warnings = new();
             _storyObjective = StoryOpeningObjective.FromData(status == StoryProgressLoadStatus.Loaded ? data : null, warnings);
-            Console.WriteLine($"[STORY2] Story save {_storyProgressStore.SavePath}: {status}{(string.IsNullOrEmpty(detail) ? string.Empty : $" ({detail})")}; objective step {_storyObjective.Step}, holo-photo at {_storyObjective.LocationOf(StoryOpeningIds.PhotoItemId)}");
+            _storyPlanning = new StoryEscapePlanning(_storyObjective);
+            Console.WriteLine($"[STORY2] Story save {_storyProgressStore.SavePath}: {status}{(string.IsNullOrEmpty(detail) ? string.Empty : $" ({detail})")}; objective step {_storyObjective.Step}, escape planning {_storyPlanning.Step}, holo-photo at {_storyObjective.LocationOf(StoryOpeningIds.PhotoItemId)}");
             foreach (string warning in warnings) Console.WriteLine($"[STORY2]   repaired: {warning}");
             if (status is StoryProgressLoadStatus.NewerVersion or StoryProgressLoadStatus.Corrupt)
             {
@@ -313,7 +327,7 @@ namespace Roguelancer {
             _storySaveStatus = ok ? "Progress saved" : $"Story progress NOT saved: {failure}";
             _storySaveStatusRemaining = ok ? 3.0f : 8.0f;
             Console.WriteLine(ok
-                ? $"[STORY2] Story progress saved ({reason}): step {_storyObjective.Step} -> {_storyProgressStore.SavePath}"
+                ? $"[STORY2] Story progress saved ({reason}): step {_storyObjective.Step}, escape planning {_storyPlanning?.Step} -> {_storyProgressStore.SavePath}"
                 : $"[STORY2] Story progress NOT saved ({reason}): {failure}");
             return ok;
         }
@@ -323,14 +337,90 @@ namespace Roguelancer {
         {
             if (_storyScene == null || _storyObjective == null) return;
             _storyInteractions.Clear();
-            _storyInteractions.AddRange(StoryOpeningInteractions.Build(_storyScene.BuildInteractions(SayStory), _storyPopulation.Characters, _storyObjective, HandleStoryInteractionResult));
+            _storyInteractions.AddRange(StoryOpeningInteractions.Build(_storyScene.BuildInteractions(SayStory), _storyPopulation.Characters, _storyObjective, HandleStoryInteractionResult,
+                new StoryPlanningHooks(_storyPlanning!, OpenStoryPrompt, HoldStoryGuardForTalk, BeginStoryWatch)));
+        }
+
+        // ------------------------------------------------------------------
+        // STORY3 escape planning: choices, observation, guards
+        // ------------------------------------------------------------------
+
+        private void OpenStoryPrompt(StoryChoicePrompt prompt)
+        {
+            _storyPrompt = prompt;
+            _storyPromptIndex = 0;
+            _storyMessage = string.Empty;
+            _storyMessageRemaining = 0.0f;
+            Console.WriteLine($"[STORY3] {prompt.Speaker}: {prompt.Line} [{string.Join(" | ", prompt.Choices.Select(c => c.Text))}]");
+        }
+
+        private void ChooseStoryOption(int index)
+        {
+            if (_storyPrompt == null || index < 0 || index >= _storyPrompt.Choices.Count) return;
+            StoryChoice choice = _storyPrompt.Choices[index];
+            _storyPrompt = null;
+            Console.WriteLine($"[STORY3] Adam: {choice.Text}");
+            HandleStoryInteractionResult(_storyPlanning!.Choose(choice.Id));
+        }
+
+        /// <summary>Digits pick directly; arrows or W/S and Enter pick the highlighted reply. E is ignored so a double press cannot choose. Esc steps away and changes nothing.</summary>
+        private void UpdateStoryPromptInput(Func<Keys, bool> pressed)
+        {
+            int count = _storyPrompt!.Choices.Count;
+            for (int i = 0; i < count; i++)
+            {
+                if (!pressed(Keys.D1 + i) && !pressed(Keys.NumPad1 + i)) continue;
+                ChooseStoryOption(i);
+                return;
+            }
+            if (pressed(Keys.Down) || pressed(Keys.S)) _storyPromptIndex = (_storyPromptIndex + 1) % count;
+            if (pressed(Keys.Up) || pressed(Keys.W)) _storyPromptIndex = (_storyPromptIndex + count - 1) % count;
+            if (pressed(Keys.Enter)) ChooseStoryOption(_storyPromptIndex);
+            else if (pressed(Keys.Escape))
+            {
+                _storyPrompt = null;
+                _storyEscapeHeld = true; // the same key press must not also leave the facility
+            }
+        }
+
+        private void HoldStoryGuardForTalk(string npcId) => _storyPopulation.FindPatrol(npcId)?.HoldForTalk(_storyPlayer!.Position, 4.0f);
+
+        private void BeginStoryWatch()
+        {
+            if (_storyWatch.IsWatching) return; // pressing E again must not discard what was already seen
+            if (_storyScene!.InspectionOverride)
+            {
+                SayStory("DEV INSPECTION OVERRIDE is on: watching the block does not count until it is off (F8).");
+                return;
+            }
+            _storyWatch.Begin();
+            SayStory("You lean on the bars and watch the block. Keep Reyes in view until he has stopped at the arch and turned back.");
+        }
+
+        private void UpdateStoryWatch(float dt)
+        {
+            if (!_storyWatch.IsWatching) return;
+            OnFootCharacter? guard = _storyPopulation.Find(StoryOpeningIds.BlockGuardNpcId);
+            StoryGuardPatrol? patrol = _storyPopulation.FindPatrol(StoryOpeningIds.BlockGuardNpcId);
+            if (guard == null || patrol == null)
+            {
+                _storyWatch.Stop();
+                return;
+            }
+            switch (_storyWatch.Update(dt, _storyPlayer!.Position, _storyCamera!.MovementForward, guard, patrol, _storyScene!))
+            {
+                case StoryWatchEvent.LeftSpot: SayStory("You stop watching. Go back to the bars outside your cell to try again."); break;
+                case StoryWatchEvent.OverrideActive: SayStory("DEV INSPECTION OVERRIDE is on: you stop watching, and this round does not count."); break;
+                case StoryWatchEvent.MissedPause: SayStory("You lost sight of Reyes while he stood at the arch. Keep watching; he will be back."); break;
+                case StoryWatchEvent.Learned: HandleStoryInteractionResult(_storyPlanning!.RecordRoundWatched()); break;
+            }
         }
 
         private void HandleStoryInteractionResult(StoryInteractionResult result)
         {
             if (!string.IsNullOrEmpty(result.Line)) SayStory(result.Display);
             if (!result.ProgressChanged) return;
-            SaveStoryProgress(result.ObjectiveCompleted ? "objective complete" : $"checkpoint {_storyObjective!.Step}");
+            SaveStoryProgress(result.ObjectiveCompleted ? "objective complete" : $"checkpoint {(_storyPlanning!.IsUnlocked ? _storyPlanning.Step.ToString() : _storyObjective!.Step.ToString())}");
             RebuildStoryInteractions();
         }
 
@@ -338,6 +428,19 @@ namespace Roguelancer {
             _storyPlayer == null || _storyCamera == null
                 ? null
                 : StoryInteractionTargeting.FindTarget(_storyInteractions, _storyPlayer.Position, _storyCamera.MovementForward);
+
+        private (int Passed, int Failed) RunStory3EscapePlanningSmokeTest()
+        {
+            try
+            {
+                return new Story3EscapePlanningSmokeTest().Run();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[STORY3 SMOKE] FAIL exception: {ex}");
+                return (0, 1);
+            }
+        }
 
         private (int Passed, int Failed) RunStory2ObjectiveSmokeTest()
         {
@@ -383,6 +486,13 @@ namespace Roguelancer {
             if (_storyEntryKeyHeld && keyboard.IsKeyUp(Keys.F9)) _storyEntryKeyHeld = false;
             bool Pressed(Keys key) => keyboard.IsKeyDown(key) && _prevKeys.IsKeyUp(key);
 
+            if (_storyPrompt != null)
+            {
+                // Adam stands still while he answers; the prison keeps moving.
+                UpdateStoryPromptInput(Pressed);
+                UpdateStoryWorld(dt, new KeyboardState());
+                return;
+            }
             if ((!_storyEscapeHeld && Pressed(Keys.Escape)) || (!_storyEntryKeyHeld && Pressed(Keys.F9)))
             {
                 ExitStoryMode();
@@ -411,17 +521,23 @@ namespace Roguelancer {
                 SayStory("Returned to cell A-3.");
             }
 
-            _storyScene.Update(dt);
-            _storyPopulation.Update(dt);
-            _storyPreview?.Update(dt);
-            _storyPlayer.Update(keyboard, _storyCamera, dt, _performanceDiagnostics);
-            _storyCamera.Update(_storyPlayer.Position, dt, recenterMouse: IsActive, _storyScene);
+            UpdateStoryWorld(dt, keyboard);
 
             if (!_storyInteractHeld && Pressed(Keys.E))
             {
                 StationInteraction? interaction = FindStoryInteractionTarget();
                 interaction?.Action?.Invoke();
             }
+        }
+
+        private void UpdateStoryWorld(float dt, KeyboardState movement)
+        {
+            _storyScene!.Update(dt);
+            _storyPopulation.Update(dt, _storyPlayer!.Position);
+            _storyPreview?.Update(dt);
+            _storyPlayer.Update(movement, _storyCamera!, dt, _performanceDiagnostics);
+            _storyCamera!.Update(_storyPlayer.Position, dt, recenterMouse: IsActive, _storyScene);
+            UpdateStoryWatch(dt);
             IsMouseVisible = false;
         }
 
@@ -629,7 +745,7 @@ namespace Roguelancer {
 
             // Interaction prompt.
             StationInteraction? interaction = FindStoryInteractionTarget();
-            if (interaction != null && (_storyTour == null || _storyTour.ShowPrompt))
+            if (interaction != null && _storyPrompt == null && !(_storyWatch.IsWatching && interaction.Id == StoryEscapeIds.WatchSpotId) && (_storyTour == null || _storyTour.ShowPrompt))
             {
                 string action = _storyScene.Doors.ContainsKey(interaction.Id) ? _storyScene.DoorPrompt(interaction.Id) : interaction.ActionLabel;
                 string prompt = $"{interaction.DisplayLabel}  -  {action}";
@@ -650,6 +766,7 @@ namespace Roguelancer {
                     _spriteBatch.DrawString(_font, lines[i], new Vector2(origin.X, origin.Y + i * lineHeight), new Color(230, 230, 210), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
             DrawStoryObjectiveHud(width);
+            DrawStoryPrompt(width, height);
             if (_storyTour?.Caption is { Length: > 0 } caption)
             {
                 Vector2 size = _font.MeasureString(caption) * 0.75f;
@@ -659,6 +776,31 @@ namespace Roguelancer {
             // Centre dot in first person.
             if (_storyCamera.FirstPerson) _spriteBatch.Draw(_pixel, new Rectangle(width / 2 - 2, height / 2 - 2, 4, 4), Color.White * 0.7f);
             _spriteBatch.End();
+        }
+
+        /// <summary>STORY3: the open choice, in the same place and style as the story message box.</summary>
+        private void DrawStoryPrompt(int width, int height)
+        {
+            if (_storyPrompt == null || _font == null || _pixel == null) return;
+            const float scale = 0.8f;
+            List<(string Text, Color Color, int Choice)> rows = WrapStoryText($"{_storyPrompt.Speaker}: {_storyPrompt.Line}", scale, width * 0.62f)
+                .Select(l => (l, new Color(230, 230, 210), -1)).ToList();
+            for (int i = 0; i < _storyPrompt.Choices.Count; i++)
+                rows.Add(($"{i + 1}.  {_storyPrompt.Choices[i].Text}", i == _storyPromptIndex ? new Color(255, 205, 90) : Color.White, i));
+            rows.Add(("1-2 or Up/Down + Enter to answer   Esc to step away", new Color(160, 170, 190), -1));
+            float lineHeight = _font.LineSpacing * scale + 4;
+            float blockWidth = rows.Max(r => _font.MeasureString(r.Text).X) * scale;
+            Vector2 origin = new((width - blockWidth) * 0.5f, height * 0.66f);
+            Rectangle back = new((int)origin.X - 16, (int)origin.Y - 10, (int)blockWidth + 32, (int)(lineHeight * rows.Count) + 18);
+            _spriteBatch.Draw(_pixel, back, new Color(10, 16, 30) * 0.88f);
+            _spriteBatch.Draw(_pixel, new Rectangle(back.X, back.Y, back.Width, 3), new Color(140, 220, 255));
+            for (int i = 0; i < rows.Count; i++)
+            {
+                float y = origin.Y + i * lineHeight;
+                if (rows[i].Choice >= 0 && rows[i].Choice == _storyPromptIndex)
+                    _spriteBatch.Draw(_pixel, new Rectangle(back.X + 6, (int)y - 2, back.Width - 12, (int)lineHeight), new Color(255, 205, 90) * 0.16f);
+                _spriteBatch.DrawString(_font, rows[i].Text, new Vector2(origin.X, y), rows[i].Color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            }
         }
 
         private List<string> WrapStoryText(string text, float scale, float maxWidth)
@@ -688,6 +830,8 @@ namespace Roguelancer {
         {
             if (_font == null || _pixel == null || _storyObjective == null || _storyScene == null || _storyCamera == null) return;
             StoryOpeningObjective objective = _storyObjective;
+            StoryEscapePlanning planning = _storyPlanning!;
+            string? targetId = planning.IsUnlocked ? planning.TargetId : objective.TargetId;
             Vector3 eye = _storyCamera.Position;
             int height = GraphicsDevice.Viewport.Height;
             Color gold = new(255, 205, 90);
@@ -711,12 +855,14 @@ namespace Roguelancer {
                 foreach (OnFootCharacter npc in _storyPopulation.Characters)
                 {
                     if (!StoryOpeningObjective.InteractiveNpcNames.TryGetValue(npc.Id, out string? name)) continue;
-                    bool target = objective.TargetId == npc.Id;
+                    bool target = targetId == npc.Id;
                     DrawTag(npc.Position + new Vector3(0, 2.05f, 0), name, tagColor, 10.0f);
                     if (target) DrawTag(npc.Position + new Vector3(0, 2.45f, 0), "OBJECTIVE", gold, 30.0f);
                 }
             }
-            if (objective.TargetId == StoryOpeningIds.LockerInteractionId)
+            if (targetId == StoryEscapeIds.WatchSpotId && !_storyWatch.IsWatching)
+                DrawTag(StoryRoundWatch.SpotPosition + new Vector3(0, 1.7f, 0), "OBJECTIVE: watch from here", gold, 30.0f);
+            if (targetId == StoryOpeningIds.LockerInteractionId)
             {
                 StationInteraction? locker = _storyInteractions.FirstOrDefault(i => i.Id == StoryOpeningIds.LockerInteractionId);
                 if (locker != null) DrawTag(locker.Position + new Vector3(0, 2.1f, 0), "OBJECTIVE: locker A-3", gold, 30.0f);
@@ -724,9 +870,13 @@ namespace Roguelancer {
 
             List<string> lines = new()
             {
-                objective.IsComplete ? $"OBJECTIVE COMPLETE: {StoryOpeningIds.ObjectiveTitle}" : $"OBJECTIVE: {StoryOpeningIds.ObjectiveTitle}  ({objective.StepNumber}/{StoryOpeningObjective.StepCount})",
-                objective.StepText,
+                planning.IsUnlocked
+                    ? planning.IsComplete ? $"OBJECTIVE COMPLETE: {StoryEscapeIds.ObjectiveTitle}"
+                        : $"OBJECTIVE: {StoryEscapeIds.ObjectiveTitle}  ({planning.StepNumber}/{StoryEscapePlanning.StepCount}){(planning.IsDeferred ? "  - put off for now" : string.Empty)}"
+                    : $"OBJECTIVE: {StoryOpeningIds.ObjectiveTitle}  ({objective.StepNumber}/{StoryOpeningObjective.StepCount})",
+                planning.IsUnlocked ? planning.StepText : objective.StepText,
             };
+            if (_storyWatch.IsWatching) lines.Add(_storyWatch.Status);
             if (objective.LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation) lines.Add($"Carrying: {StoryOpeningIds.PhotoItemName}");
             if (!string.IsNullOrEmpty(_storySaveStatus)) lines.Add(_storySaveStatus);
             const float panelScale = 0.72f;
@@ -776,6 +926,8 @@ namespace Roguelancer {
             public readonly List<(string Label, Func<StoryTourState, float, bool> Step)> ObjectiveActions = new();
             public bool CaptureDone;
             public float ActionTimer;
+            /// <summary>Longest time one walkthrough action may take; watching a whole patrol round needs more than walking.</summary>
+            public float ActionLimit = 20.0f;
         }
 
         private void BeginStoryTour()
@@ -907,7 +1059,7 @@ namespace Roguelancer {
             CharacterCamera camera = _storyCamera!;
             dt = 1.0f / 60.0f; // deterministic stepping
             scene.Update(dt);
-            _storyPopulation.Update(dt);
+            _storyPopulation.Update(dt, player.Position);
             _storyPreview?.Update(dt);
             tour.Frames++;
 
@@ -1170,10 +1322,20 @@ namespace Roguelancer {
                 if (t.PendingCapturePath == null && t.ActionTimer > 0.4f) t.PendingCapturePath = Path.Combine(t.Directory, $"{id}.png");
                 return false;
             });
+            // STORY3: Reyes patrols, so wait until his round brings him within reach, then face him.
+            void MeetReyes() => Act("wait for Reyes to come by", (t, _) =>
+            {
+                t.ActionLimit = 60.0f;
+                Vector3 o = _storyPopulation.Find(StoryOpeningIds.BlockGuardNpcId)!.Position - _storyPlayer!.Position;
+                o.Y = 0;
+                if (o.Length() > 1.9f) return false;
+                _storyCamera!.SetOrientation(MathHelper.ToDegrees(MathF.Atan2(o.X, o.Z)), -4.0f);
+                _storyCamera.Update(_storyPlayer.Position, 1.0f / 60.0f, recenterMouse: false, _storyScene!);
+                return true;
+            });
             StoryOpeningObjective O() => _storyObjective!;
             OnFootCharacter Npc(string id) => _storyPopulation.Find(id)!;
             Vector3 kell = Npc(StoryOpeningIds.NeighbourNpcId).Position;
-            Vector3 reyes = Npc(StoryOpeningIds.BlockGuardNpcId).Position;
             Vector3 warden = Npc(StoryOpeningIds.WardenNpcId).Position;
             Vector3 vasko = Npc(StoryOpeningIds.GossipNpcId).Position;
             string savePath = _storyProgressStore!.SavePath;
@@ -1228,7 +1390,7 @@ namespace Roguelancer {
 
             // 4. Sergeant Reyes (SWAT model) releases the locker.
             Walk("corridor near the block guard", 0.0f, 16.0f);
-            Face(reyes.X, reyes.Z);
+            MeetReyes();
             Press(StoryOpeningIds.BlockGuardNpcId, "Sergeant Reyes");
             Do("reyes check", () =>
             {
@@ -1301,8 +1463,179 @@ namespace Roguelancer {
                 OnFootCharacter orderly = Npc("npc.medical.orderly");
                 bool nearby = Vector3.Distance(orderly.Position, _storyPlayer!.Position) < StoryOpeningInteractions.TalkRadius;
                 TourCheck("A background character within reach offers no interaction", nearby && _storyInteractions.All(i => i.Id != orderly.Id), $"orderly {Vector3.Distance(orderly.Position, _storyPlayer.Position):0.00} m away");
-                tour.ShowPrompt = false;
             });
+            BuildEscapeTourActions(tour, Act, Do, Walk, Face, Press, Capture, MeetReyes);
+            Do("walkthrough end", () => tour.ShowPrompt = false);
+        }
+
+        /// <summary>
+        /// STORY3 walkthrough, continuing from the completed STORY2 opening:
+        /// defer, reload, return, explore, watch a real patrol round, report,
+        /// reload again. Uses the production prompt, targeting and controller.
+        /// </summary>
+        private void BuildEscapeTourActions(
+            StoryTourState tour,
+            Action<string, Func<StoryTourState, float, bool>> act,
+            Action<string, Action> run,
+            Action<string, float, float> walk,
+            Action<float, float> face,
+            Action<string, string> press,
+            Action<string> capture,
+            Action meetReyes)
+        {
+            StoryEscapePlanning P() => _storyPlanning!;
+            string savePath = _storyProgressStore!.SavePath;
+            Vector3 kell = _storyPopulation.Find(StoryOpeningIds.NeighbourNpcId)!.Position;
+
+            void Reload(string reason)
+            {
+                ExitStoryMode();
+                _storyObjective = null;
+                _storyPlanning = null;
+                _storyProgressStore = null;
+                EnterStoryMode(new KeyboardState(), reason);
+                tour.ShowPrompt = true;
+                _storyCamera!.FirstPerson = true;
+            }
+            void LeaveCell()
+            {
+                walk("inside cell door", -3.3f, 13.1f);
+                face(-2.5f, 13.1f);
+                press(DetentionFacilityScene.AdamCellDoorId, "Adam's cell door");
+                act("cell door opens", (_, _) => _storyScene!.GetDoorController(DetentionFacilityScene.AdamCellDoorId).State == StationDoorState.Open);
+                walk("corridor outside A-3", -0.9f, 13.1f);
+            }
+            void GoToKell()
+            {
+                walk("corridor facing cell B-2", 1.9f, 8.6f);
+                face(kell.X, kell.Z);
+            }
+            void Watch(bool lookAway) => act(lookAway ? "watch, but look away" : "watch Reyes's round", (t, dt) =>
+            {
+                t.ActionLimit = 150.0f;
+                Vector3 o = _storyPopulation.Find(StoryOpeningIds.BlockGuardNpcId)!.Position - _storyPlayer!.Position;
+                _storyCamera!.SetOrientation(MathHelper.ToDegrees(MathF.Atan2(o.X, o.Z)) + (lookAway ? 180.0f : 0.0f), -3.0f);
+                _storyCamera.Update(_storyPlayer.Position, dt, recenterMouse: false, _storyScene!);
+                UpdateStoryWatch(dt);
+                return lookAway ? _storyMessage.StartsWith("You lost sight", StringComparison.Ordinal) : P().Step != StoryEscapeStep.WatchTheRound || !_storyWatch.IsWatching;
+            });
+
+            run("STORY3 unlocked", () =>
+            {
+                TourCheck("STORY3 the talk with Kell is available after 'Settling In'", P().Step == StoryEscapeStep.TalkToKell && P().TargetId == StoryOpeningIds.NeighbourNpcId, P().StepText);
+                TourCheck("STORY3 two guards patrol, using the genuine SWAT walk clip", _storyPopulation.Patrols.Count == 2
+                    && _storyPopulation.Patrols.All(x => _storyPopulation.Find(x.NpcId) is { HasGenuineModel: true } g && g.Animation!.HasClip(CharacterAnimationState.WalkForward)));
+            });
+            walk("common area entrance (return)", -1.2f, 24.9f);
+            walk("north end of cell block (return)", 0.0f, 22.6f);
+
+            // Defer first, then prove it survives a reload and can be reversed.
+            GoToKell();
+            press(StoryOpeningIds.NeighbourNpcId, "Kell (escape talk)");
+            run("prompt check", () => TourCheck("STORY3 Kell opens a two-way choice", _storyPrompt?.Choices.Count == 2 && !P().IsDeferred, _storyPrompt?.Line ?? "no prompt"));
+            capture("s3_01_kell_choice");
+            run("prompt keys", () =>
+            {
+                // The production key handler: E is ignored, Esc steps away without choosing.
+                UpdateStoryPromptInput(k => k == Keys.E);
+                bool ignoredE = _storyPrompt != null;
+                UpdateStoryPromptInput(k => k == Keys.Escape);
+                TourCheck("STORY3 E does not pick a reply and Esc steps away unchanged, still in the facility", ignoredE && _storyPrompt == null && _storyMode && P().Step == StoryEscapeStep.TalkToKell && !P().IsDeferred);
+                _storyEscapeHeld = false;
+            });
+            press(StoryOpeningIds.NeighbourNpcId, "Kell (asked again)");
+            run("choose: not now (Down, Enter)", () =>
+            {
+                UpdateStoryPromptInput(k => k == Keys.Down);
+                UpdateStoryPromptInput(k => k == Keys.Enter);
+            });
+            run("deferred check", () => TourCheck("STORY3 'Not now' defers without closing the story", _storyPrompt == null && P().IsDeferred && P().Step == StoryEscapeStep.TalkToKell, _storyMessage));
+            capture("s3_02_deferred");
+            run("reload while deferred", () =>
+            {
+                Reload("tour reload while deferred");
+                TourCheck("STORY3 the deferral survives a fresh-session reload and is still open", O().IsComplete && P().IsDeferred && P().TargetId == StoryOpeningIds.NeighbourNpcId, savePath);
+            });
+            LeaveCell();
+            GoToKell();
+            press(StoryOpeningIds.NeighbourNpcId, "Kell (returning)");
+            run("returning check", () => TourCheck("STORY3 Kell remembers and offers the choice again", _storyPrompt?.Line.StartsWith("Still here", StringComparison.Ordinal) == true, _storyPrompt?.Line ?? "no prompt"));
+            run("choose: explore (key 1)", () => UpdateStoryPromptInput(k => k == Keys.D1));
+            run("accepted check", () => TourCheck("STORY3 exploring starts the observation objective", P().Step == StoryEscapeStep.WatchTheRound && _storyInteractions.Count(i => i.Id == StoryEscapeIds.WatchSpotId) == 1, _storyMessage));
+            capture("s3_03_accepted");
+
+            // Watch the round for real.
+            walk("bars outside cell A-3", StoryRoundWatch.SpotPosition.X, StoryRoundWatch.SpotPosition.Z);
+            face(-1.9f, 20.0f);
+            press(StoryEscapeIds.WatchSpotId, "the bars outside the cell");
+            Watch(lookAway: true);
+            run("E while watching", () =>
+            {
+                FindStoryInteractionTarget()?.Action?.Invoke();
+                TourCheck("STORY3 pressing E again while watching does not restart the observation", _storyWatch.IsWatching && _storyMessage.StartsWith("You lost sight", StringComparison.Ordinal), _storyMessage);
+            });
+            run("missed check", () => TourCheck("STORY3 looking away does not complete the observation", P().Step == StoryEscapeStep.WatchTheRound && _storyWatch.IsWatching, _storyMessage));
+            act("Reyes walks back", (t, dt) =>
+            {
+                t.ActionLimit = 60.0f;
+                OnFootCharacter guard = _storyPopulation.Find(StoryOpeningIds.BlockGuardNpcId)!;
+                Vector3 o = guard.Position - _storyPlayer!.Position;
+                _storyCamera!.SetOrientation(MathHelper.ToDegrees(MathF.Atan2(o.X, o.Z)), -3.0f);
+                _storyCamera.Update(_storyPlayer.Position, dt, recenterMouse: false, _storyScene!);
+                UpdateStoryWatch(dt);
+                if (guard.Position.Z > 15.0f) return false;
+                TourCheck("STORY3 the patrolling guard plays the walk clip while moving", guard.Animation?.State == CharacterAnimationState.WalkForward, guard.AnimationLabel);
+                return true;
+            });
+            capture("s3_04_reyes_walking");
+            act("Reyes reaches the arch", (t, dt) =>
+            {
+                t.ActionLimit = 90.0f;
+                OnFootCharacter guard = _storyPopulation.Find(StoryOpeningIds.BlockGuardNpcId)!;
+                Vector3 o = guard.Position - _storyPlayer!.Position;
+                _storyCamera!.SetOrientation(MathHelper.ToDegrees(MathF.Atan2(o.X, o.Z)), -3.0f);
+                _storyCamera.Update(_storyPlayer.Position, dt, recenterMouse: false, _storyScene!);
+                UpdateStoryWatch(dt);
+                if (_storyPopulation.FindPatrol(guard.Id)!.CurrentPostId != StoryGuardPatrolPlan.ArchPostId) return false;
+                TourCheck("STORY3 the guard idles at the arch", guard.Animation?.State == CharacterAnimationState.Idle, guard.AnimationLabel);
+                return true;
+            });
+            Watch(lookAway: false);
+            run("learned check", () => TourCheck("STORY3 watching a full stop at the arch completes the observation", P().Step == StoryEscapeStep.ReportToKell && !_storyScene!.InspectionOverride, _storyMessage));
+            capture("s3_05_round_watched");
+
+            // Report, then prove completion persists and nothing opened.
+            GoToKell();
+            press(StoryOpeningIds.NeighbourNpcId, "Kell (report)");
+            run("payoff check", () => TourCheck("STORY3 Kell's payoff completes the objective", P().IsComplete && O().HasFlag(StoryEscapeIds.ArchPauseKnownFlag), _storyMessage));
+            capture("s3_06_objective_complete");
+            run("doors stay locked", () =>
+            {
+                string[] opened = _storyScene!.Doors.Values.Where(d => d.Restricted && _storyScene.TryOperateDoor(d.Id, out _)).Select(d => d.Id).ToArray();
+                TourCheck("STORY3 every restricted door still refuses Adam", opened.Length == 0 && !_storyScene.InspectionOverride, string.Join(",", opened));
+            });
+            run("reload after completion", () =>
+            {
+                Reload("tour reload after STORY3");
+                TourCheck("STORY3 completion survives a fresh-session reload", O().IsComplete && P().IsComplete && O().CopiesOf(StoryOpeningIds.PhotoItemId) == 1 && _storyInteractions.All(i => i.Id != StoryEscapeIds.WatchSpotId), P().StepText);
+                TourCheck("STORY3 re-entry has two patrols and no duplicate characters", _storyPopulation.Patrols.Count == 2 && _storyPopulation.Characters.Select(c => c.Id).Distinct().Count() == _storyPopulation.Characters.Count);
+            });
+            LeaveCell();
+            walk("corridor beside the patrol line", 0.0f, 16.0f);
+            meetReyes();
+            press(StoryOpeningIds.BlockGuardNpcId, "Sergeant Reyes on patrol");
+            act("Reyes turns to Adam", (t, _) => t.ActionTimer > 1.0f);
+            run("talk hold check", () => TourCheck("STORY3 a patrolling guard stops to talk", _storyPopulation.FindPatrol(StoryOpeningIds.BlockGuardNpcId)!.State == StoryPatrolState.Talking, _storyMessage));
+            run("third person", () => { _storyCamera!.FirstPerson = false; _storyCamera.SetOrientation(_storyCamera.YawDegrees + 30.0f, -10.0f); });
+            act("Adam settles into his idle", (t, dt) =>
+            {
+                _storyPlayer!.Update(new KeyboardState(), _storyCamera!, dt, _performanceDiagnostics); // walkthrough steps otherwise freeze his animation clock
+                _storyCamera!.Update(_storyPlayer.Position, dt, recenterMouse: false, _storyScene!);
+                return t.ActionTimer > 0.5f;
+            });
+            capture("s3_07_reyes_third_person");
+
+            StoryOpeningObjective O() => _storyObjective!;
         }
 
         private void UpdateTourObjective(StoryTourState tour, float dt)
@@ -1317,7 +1650,7 @@ namespace Roguelancer {
                 return;
             }
             var action = tour.ObjectiveActions[tour.Index];
-            tour.Caption = $"STORY2 objective walkthrough {tour.Index + 1}/{tour.ObjectiveActions.Count}: {action.Label}";
+            tour.Caption = $"Story objective walkthrough {tour.Index + 1}/{tour.ObjectiveActions.Count}: {action.Label}";
             tour.ActionTimer += dt;
             _storyPlayer!.Update(new KeyboardState(), _storyCamera!, 0.0f, _performanceDiagnostics);
             bool done;
@@ -1327,7 +1660,7 @@ namespace Roguelancer {
                 TourCheck($"Objective action '{action.Label}'", false, ex.Message);
                 done = true;
             }
-            if (!done && tour.ActionTimer > 20.0f)
+            if (!done && tour.ActionTimer > tour.ActionLimit)
             {
                 TourCheck($"Objective action '{action.Label}' finished in time", false, "timed out");
                 done = true;
@@ -1336,6 +1669,7 @@ namespace Roguelancer {
             {
                 tour.Index++;
                 tour.ActionTimer = 0.0f;
+                tour.ActionLimit = 20.0f;
                 tour.BestDistance = float.MaxValue;
                 tour.SinceProgress = 0.0f;
             }
@@ -1378,7 +1712,7 @@ namespace Roguelancer {
         {
             TourLog($"RESULT: {tour.Passed} passed, {tour.Failed} failed");
             StringBuilder report = new();
-            report.AppendLine("# STORY1 + STORY2 detention facility runtime tour");
+            report.AppendLine("# STORY1 + STORY2 + STORY3 detention facility runtime tour");
             report.AppendLine();
             report.AppendLine($"Generated by `--story-detention-tour` at {DateTime.Now:yyyy-MM-dd HH:mm:ss}. Renderer: MonoGame {GraphicsDevice.Adapter.Description}, back buffer {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}.");
             report.AppendLine();
