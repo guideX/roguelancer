@@ -254,4 +254,5 @@ public sealed record StoryPlanningHooks(
     Action<StoryChoicePrompt> OnPrompt,
     Action<string> OnTalk,
     Action OnWatch,
-    StoryBarter? Barter = null);
+    StoryBarter? Barter = null,
+    StoryBrawl? Brawl = null);

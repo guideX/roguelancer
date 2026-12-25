@@ -77,6 +77,8 @@ public sealed class OnFootCharacter : IDisposable
             ? $"STAND-IN: {(Asset!.AssetId == "prototype-adam" ? "Adam" : Asset.AssetId)} model ({Resolution.Definition.DisplayName} missing)"
             : "PLACEHOLDER (genuine model missing)";
     public bool IsGraphicsLoaded { get; private set; }
+    /// <summary>Colour multiplied over the model, so two characters wearing the same stand-in can be told apart.</summary>
+    public Color Tint { get; set; } = Color.White;
     public CharacterAnimationController? Animation => _animation;
     public CharacterRenderer? Renderer => _renderer;
     public string PlaceholderLook => Resolution.Definition.PlaceholderLook;
@@ -119,6 +121,21 @@ public sealed class OnFootCharacter : IDisposable
         bool useWalk = walking && _animation?.HasClip(CharacterAnimationState.WalkForward) == true;
         _animation?.SetState(useWalk ? CharacterAnimationState.WalkForward : CharacterAnimationState.Idle);
         _animationRate = useWalk ? playbackRate : 1.0f;
+    }
+
+    /// <summary>
+    /// Selects any locomotion clip (STORY5: a fighter also backs away and
+    /// sidesteps). A missing clip falls back to walking forward, then to idle.
+    /// </summary>
+    internal void SetLocomotion(CharacterAnimationState state, float playbackRate = 1.0f)
+    {
+        if (state == CharacterAnimationState.Idle || _animation?.HasClip(state) != true)
+        {
+            SetWalking(state != CharacterAnimationState.Idle, playbackRate);
+            return;
+        }
+        _animation.SetState(state);
+        _animationRate = playbackRate;
     }
 
     public void LoadGraphics(GraphicsDevice graphicsDevice)

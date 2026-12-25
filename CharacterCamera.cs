@@ -7,7 +7,7 @@ namespace Roguelancer;
 
 public sealed class CharacterCamera
 {
-    private const float PreferredDistance = 6.0f;
+    public const float PreferredDistance = 6.0f;
     private const float CameraRadius = 0.30f;
     private readonly GraphicsDevice _graphicsDevice;
     private Vector3 _smoothedPosition;
@@ -41,6 +41,16 @@ public sealed class CharacterCamera
     /// Movement axes, mouse look and key bindings are identical in both views.
     /// </summary>
     public bool FirstPerson { get; set; }
+
+    /// <summary>Third-person follow distance. The default is the established over-shoulder view; combat moves closer.</summary>
+    public float FollowDistance { get; set; } = PreferredDistance;
+
+    /// <summary>
+    /// Sideways shift of the third-person pivot, so the player's own body does
+    /// not hide an opponent straight ahead. 0 (the default) keeps the centred
+    /// view. It is dropped where a wall leaves no room for it.
+    /// </summary>
+    public float ShoulderOffset { get; set; }
 
     /// <summary>Sets view orientation directly (used by scripted inspection tours).</summary>
     public void SetOrientation(float yawDegrees, float pitchDegrees)
@@ -92,7 +102,13 @@ public sealed class CharacterCamera
         }
 
         Vector3 target = playerPosition + new Vector3(0.0f, 1.05f, 0.0f);
-        Vector3 desiredPosition = target - direction * PreferredDistance;
+        if (ShoulderOffset != 0.0f)
+        {
+            // Look a little past the shoulder first: the pivot itself must not end up in a wall.
+            Vector3 side = MovementRight * ShoulderOffset;
+            if (collisionScene?.ResolveCameraPosition(target, target + side * 1.6f, CameraRadius, 0.0f, 0.0f).Hit != true) target += side;
+        }
+        Vector3 desiredPosition = target - direction * FollowDistance;
         StationCameraCollision collision;
         if (diagnostics == null)
         {

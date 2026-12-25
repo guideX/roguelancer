@@ -133,11 +133,15 @@ namespace Roguelancer {
             _storyObjective!.ResetTransientState();
             _storyPlanning!.ResetTransientState();
             _storyBarter!.ResetTransientState();
+            _storyBrawl!.ResetTransientState();
             _storyPrompt = null;
             _storyWatch.Stop();
+            PrepareStoryFight();
             RebuildStoryInteractions();
             _storyMessage = _storyBarter.IsUnlocked && !_storyBarter.IsComplete
                 ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyBarter.StepText}."
+                : _storyBrawl.IsUnlocked && !_storyBrawl.IsComplete
+                ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyBrawl.StepText}."
                 : _storyPlanning.IsComplete
                 ? "Cell A-3, Liberty Navy Detention Facility LNDF-04."
                 : _storyPlanning.IsUnlocked
@@ -163,6 +167,7 @@ namespace Roguelancer {
             _storyInteractions.Clear();
             _storyPrompt = null;
             _storyWatch.Stop();
+            ClearStoryFight();
             _storyPopulation.Clear();
             Console.WriteLine("[STORY2] Population cleared on exit (shared character assets stay cached).");
             _storyMessage = string.Empty;
@@ -313,6 +318,7 @@ namespace Roguelancer {
             _storyObjective = StoryOpeningObjective.FromData(status == StoryProgressLoadStatus.Loaded ? data : null, warnings);
             _storyPlanning = new StoryEscapePlanning(_storyObjective);
             _storyBarter = new StoryBarter(_storyObjective, _storyPlanning);
+            _storyBrawl = new StoryBrawl(_storyObjective, _storyBarter);
             Console.WriteLine($"[STORY2] Story save {_storyProgressStore.SavePath}: {status}{(string.IsNullOrEmpty(detail) ? string.Empty : $" ({detail})")}; objective step {_storyObjective.Step}, escape planning {_storyPlanning.Step}, holo-photo at {_storyObjective.LocationOf(StoryOpeningIds.PhotoItemId)}");
             foreach (string warning in warnings) Console.WriteLine($"[STORY2]   repaired: {warning}");
             if (status is StoryProgressLoadStatus.NewerVersion or StoryProgressLoadStatus.Corrupt)
@@ -344,7 +350,7 @@ namespace Roguelancer {
             if (_storyScene == null || _storyObjective == null) return;
             _storyInteractions.Clear();
             _storyInteractions.AddRange(StoryOpeningInteractions.Build(_storyScene.BuildInteractions(SayStory), _storyPopulation.Characters, _storyObjective, HandleStoryInteractionResult,
-                new StoryPlanningHooks(_storyPlanning!, OpenStoryPrompt, HoldStoryGuardForTalk, BeginStoryWatch, _storyBarter)));
+                new StoryPlanningHooks(_storyPlanning!, OpenStoryPrompt, HoldStoryGuardForTalk, BeginStoryWatch, _storyBarter, _storyBrawl)));
         }
 
         // ------------------------------------------------------------------
@@ -366,6 +372,12 @@ namespace Roguelancer {
             StoryChoice choice = _storyPrompt.Choices[index];
             _storyPrompt = null;
             Console.WriteLine($"[STORY3] Adam: {choice.Text}");
+            if (StoryBrawl.OwnsChoice(choice.Id))
+            {
+                HandleStoryInteractionResult(_storyBrawl!.Choose(choice.Id));
+                if (choice.Id == StoryBrawlIds.FightChoiceId) BeginStoryFight();
+                return;
+            }
             if (!StoryBarter.OwnsChoice(choice.Id))
             {
                 HandleStoryInteractionResult(_storyPlanning!.Choose(choice.Id));
@@ -395,7 +407,11 @@ namespace Roguelancer {
             }
         }
 
-        private void HoldStoryGuardForTalk(string npcId) => _storyPopulation.FindPatrol(npcId)?.HoldForTalk(_storyPlayer!.Position, 4.0f);
+        private void HoldStoryGuardForTalk(string npcId)
+        {
+            _storyPopulation.FindPatrol(npcId)?.HoldForTalk(_storyPlayer!.Position, 4.0f);
+            if (npcId == StoryBrawlIds.DrayNpcId) _storyFight?.TurnToPlayer();
+        }
 
         private void BeginStoryWatch()
         {
@@ -432,14 +448,15 @@ namespace Roguelancer {
         {
             if (!string.IsNullOrEmpty(result.Line)) SayStory(result.Display);
             if (!result.ProgressChanged) return;
-            SaveStoryProgress(result.ObjectiveCompleted ? "objective complete" : _storyBarter!.IsUnlocked ? "storage and barter" : $"checkpoint {(_storyPlanning!.IsUnlocked ? _storyPlanning.Step.ToString() : _storyObjective!.Step.ToString())}");
+            SaveStoryProgress(result.ObjectiveCompleted ? "objective complete" : _storyBrawl!.IsUnlocked ? "fight outcome" : _storyBarter!.IsUnlocked ? "storage and barter" : $"checkpoint {(_storyPlanning!.IsUnlocked ? _storyPlanning.Step.ToString() : _storyObjective!.Step.ToString())}");
             RebuildStoryInteractions();
         }
 
         private StationInteraction? FindStoryInteractionTarget() =>
-            _storyPlayer == null || _storyCamera == null
+            _storyPlayer == null || _storyCamera == null || IsStoryFighting || _storyRecovery.IsActive
                 ? null
-                : StoryInteractionTargeting.FindTarget(_storyInteractions, _storyPlayer.Position, _storyCamera.MovementForward);
+                : StoryInteractionTargeting.FindTarget(
+                    _storyFight?.OpponentIsAvailable == false ? _storyInteractions.Where(i => i.Id != StoryBrawlIds.DrayNpcId).ToList() : _storyInteractions, _storyPlayer.Position, _storyCamera.MovementForward);
 
         private (int Passed, int Failed) RunStory3EscapePlanningSmokeTest()
         {
@@ -533,6 +550,7 @@ namespace Roguelancer {
             if (Pressed(Keys.V))
             {
                 _storyCamera.FirstPerson = !_storyCamera.FirstPerson;
+                if (_storyViewBeforeFight != null) _storyViewBeforeFight = _storyCamera.FirstPerson; // a view picked during a fight is kept after it
                 _storyCamera.SetOrientation(_storyCamera.YawDegrees, _storyCamera.FirstPerson ? 0.0f : -12.0f);
             }
             if (Pressed(Keys.F6)) _storyShowMarkers = !_storyShowMarkers;
@@ -540,13 +558,16 @@ namespace Roguelancer {
             if (Pressed(Keys.F5) && _storyPreview != null) SayStory($"DEV preview clip: {_storyPreview.NextClip()}");
             if (Pressed(Keys.H)) _storyShowHelp = !_storyShowHelp;
             if (Pressed(Keys.F12)) _storyPlayer.CapsuleDebugVisible = !_storyPlayer.CapsuleDebugVisible;
-            if (Pressed(Keys.R))
+            if (Pressed(Keys.R) && !_storyRecovery.IsActive)
             {
+                _storyFight?.CallOff();
+                _storyAdamMelee?.Stop();
+                RestoreStoryView();
                 _storyPlayer.ResetToSpawn();
                 SayStory("Returned to cell A-3.");
             }
 
-            UpdateStoryWorld(dt, keyboard);
+            UpdateStoryWorld(dt, keyboard, ReadStoryFightInput(keyboard, mouse));
 
             if (!_storyInteractHeld && Pressed(Keys.E))
             {
@@ -555,12 +576,13 @@ namespace Roguelancer {
             }
         }
 
-        private void UpdateStoryWorld(float dt, KeyboardState movement)
+        private void UpdateStoryWorld(float dt, KeyboardState movement, MeleeInput combat = default)
         {
             _storyScene!.Update(dt);
             _storyPopulation.Update(dt, _storyPlayer!.Position);
             _storyPreview?.Update(dt);
-            _storyPlayer.Update(movement, _storyCamera!, dt, _performanceDiagnostics);
+            MoveStoryPlayer(dt, movement);
+            UpdateStoryFight(dt, combat);
             _storyCamera!.Update(_storyPlayer.Position, dt, recenterMouse: IsActive, _storyScene);
             UpdateStoryWatch(dt);
             IsMouseVisible = false;
@@ -625,7 +647,7 @@ namespace Roguelancer {
                 if (npc.Renderer != null && _stationCharacterEffect != null)
                 {
                     npc.UpdatePose();
-                    npc.Renderer.Draw(_stationCharacterEffect, npc.WorldMatrix, view, projection, Color.White,
+                    npc.Renderer.Draw(_stationCharacterEffect, npc.WorldMatrix, view, projection, npc.Tint,
                         new Vector3(0.30f, 0.34f, 0.44f), new Vector3(0.58f, 0.64f, 0.78f), new Vector3(-0.35f, -0.85f, -0.40f), _performanceDiagnostics);
                 }
                 else
@@ -791,7 +813,9 @@ namespace Roguelancer {
                     _spriteBatch.DrawString(_font, lines[i], new Vector2(origin.X, origin.Y + i * lineHeight), new Color(230, 230, 210), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
             }
             DrawStoryObjectiveHud(width);
+            DrawStoryFightHud(width, height);
             DrawStoryPrompt(width, height);
+            DrawStoryRecoveryFade(width, height);
             if (_storyTour?.Caption is { Length: > 0 } caption)
             {
                 Vector2 size = _font.MeasureString(caption) * 0.75f;
@@ -799,7 +823,7 @@ namespace Roguelancer {
                 _spriteBatch.DrawString(_font, caption, new Vector2(width - size.X - 28, height - 46), new Color(170, 200, 255), 0f, Vector2.Zero, 0.75f, SpriteEffects.None, 0f);
             }
             // Centre dot in first person.
-            if (_storyCamera.FirstPerson) _spriteBatch.Draw(_pixel, new Rectangle(width / 2 - 2, height / 2 - 2, 4, 4), Color.White * 0.7f);
+            if (_storyCamera.FirstPerson && _storyRecovery.Darkness <= 0.0f) _spriteBatch.Draw(_pixel, new Rectangle(width / 2 - 2, height / 2 - 2, 4, 4), Color.White * 0.7f);
             _spriteBatch.End();
         }
 
@@ -858,7 +882,8 @@ namespace Roguelancer {
             StoryOpeningObjective objective = _storyObjective;
             StoryEscapePlanning planning = _storyPlanning!;
             StoryBarter barter = _storyBarter!;
-            string? targetId = planning.IsUnlocked ? planning.TargetId : objective.TargetId;
+            StoryBrawl brawl = _storyBrawl!;
+            string? targetId = brawl.IsUnlocked ? brawl.TargetId : planning.IsUnlocked ? planning.TargetId : objective.TargetId;
             IReadOnlyList<string> barterTargets = barter.TargetIds;
             Vector3 eye = _storyCamera.Position;
             int height = GraphicsDevice.Viewport.Height;
@@ -882,7 +907,8 @@ namespace Roguelancer {
             {
                 foreach (OnFootCharacter npc in _storyPopulation.Characters)
                 {
-                    if (!StoryOpeningObjective.InteractiveNpcNames.TryGetValue(npc.Id, out string? name)) continue;
+                    string? name = npc.Id == StoryBrawlIds.DrayNpcId && brawl.IsUnlocked ? StoryBrawlIds.DrayName : StoryOpeningObjective.InteractiveNpcNames.GetValueOrDefault(npc.Id);
+                    if (name == null || IsStoryFighting) continue;
                     bool target = targetId == npc.Id || barterTargets.Contains(npc.Id);
                     DrawTag(npc.Position + new Vector3(0, 2.05f, 0), name, tagColor, 10.0f);
                     if (target) DrawTag(npc.Position + new Vector3(0, 2.45f, 0), "OBJECTIVE", gold, 30.0f);
@@ -901,14 +927,16 @@ namespace Roguelancer {
 
             List<string> lines = new()
             {
-                barter.IsUnlocked
+                brawl.IsUnlocked
+                    ? brawl.IsComplete ? $"OBJECTIVE COMPLETE: {StoryBrawlIds.ObjectiveTitle}" : $"OBJECTIVE: {StoryBrawlIds.ObjectiveTitle}"
+                    : barter.IsUnlocked
                     ? barter.IsComplete ? $"OBJECTIVE COMPLETE: {StoryBarterIds.ObjectiveTitle}"
                         : $"OBJECTIVE: {StoryBarterIds.ObjectiveTitle}  ({barter.StepNumber}/{StoryBarter.StepCount})"
                     : planning.IsUnlocked
                     ? planning.IsComplete ? $"OBJECTIVE COMPLETE: {StoryEscapeIds.ObjectiveTitle}"
                         : $"OBJECTIVE: {StoryEscapeIds.ObjectiveTitle}  ({planning.StepNumber}/{StoryEscapePlanning.StepCount}){(planning.IsDeferred ? "  - put off for now" : string.Empty)}"
                     : $"OBJECTIVE: {StoryOpeningIds.ObjectiveTitle}  ({objective.StepNumber}/{StoryOpeningObjective.StepCount})",
-                barter.IsUnlocked ? barter.StepText : planning.IsUnlocked ? planning.StepText : objective.StepText,
+                brawl.IsUnlocked ? brawl.StepText : barter.IsUnlocked ? barter.StepText : planning.IsUnlocked ? planning.StepText : objective.StepText,
             };
             if (_storyWatch.IsWatching) lines.Add(_storyWatch.Status);
             if (barter.CanUseStorage)
@@ -963,6 +991,8 @@ namespace Roguelancer {
             public float ActionTimer;
             /// <summary>Longest time one walkthrough action may take; watching a whole patrol round needs more than walking.</summary>
             public float ActionLimit = 20.0f;
+            /// <summary>STORY5: the current step already moved Adam and advanced the fight this frame.</summary>
+            public bool FightDriven;
         }
 
         private void BeginStoryTour()
@@ -1501,6 +1531,7 @@ namespace Roguelancer {
             });
             BuildEscapeTourActions(tour, Act, Do, Walk, Face, Press, Capture, MeetReyes);
             BuildBarterTourActions(tour, Act, Do, Walk, Face, Press, Capture);
+            BuildBrawlTourActions(tour, Act, Do, Walk, Face, Press, Capture);
             Do("walkthrough end", () => tour.ShowPrompt = false);
         }
 
@@ -1854,7 +1885,9 @@ namespace Roguelancer {
             var action = tour.ObjectiveActions[tour.Index];
             tour.Caption = $"Story objective walkthrough {tour.Index + 1}/{tour.ObjectiveActions.Count}: {action.Label}";
             tour.ActionTimer += dt;
-            _storyPlayer!.Update(new KeyboardState(), _storyCamera!, 0.0f, _performanceDiagnostics);
+            // Fight steps drive Adam themselves; an extra idle update would restart his walk every frame.
+            if (!tour.FightDriven) _storyPlayer!.Update(new KeyboardState(), _storyCamera!, 0.0f, _performanceDiagnostics);
+            tour.FightDriven = false;
             bool done;
             try { done = action.Step(tour, dt); }
             catch (Exception ex)
@@ -1862,6 +1895,7 @@ namespace Roguelancer {
                 TourCheck($"Objective action '{action.Label}'", false, ex.Message);
                 done = true;
             }
+            if (!tour.FightDriven) UpdateStoryFight(dt, default); // Dray gets up and walks home while Adam does other things
             if (!done && tour.ActionTimer > tour.ActionLimit)
             {
                 TourCheck($"Objective action '{action.Label}' finished in time", false, "timed out");
@@ -1914,7 +1948,7 @@ namespace Roguelancer {
         {
             TourLog($"RESULT: {tour.Passed} passed, {tour.Failed} failed");
             StringBuilder report = new();
-            report.AppendLine("# STORY1 + STORY2 + STORY3 + STORY4 detention facility runtime tour");
+            report.AppendLine("# STORY1 + STORY2 + STORY3 + STORY4 + STORY5 detention facility runtime tour");
             report.AppendLine();
             report.AppendLine($"Generated by `--story-detention-tour` at {DateTime.Now:yyyy-MM-dd HH:mm:ss}. Renderer: MonoGame {GraphicsDevice.Adapter.Description}, back buffer {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}.");
             report.AppendLine();

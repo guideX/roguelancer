@@ -403,6 +403,7 @@ public sealed class StoryOpeningObjective
             }
         }
         StoryBarter.Repair(o, warnings);
+        StoryBrawl.Repair(o, warnings);
         o.Revision = 0; // loading is not progress
         return o;
     }
@@ -603,14 +604,17 @@ public static class StoryOpeningInteractions
         }
         foreach (OnFootCharacter npc in population)
         {
-            if (!StoryOpeningObjective.InteractiveNpcNames.TryGetValue(npc.Id, out string? name)) continue;
+            // STORY5: Dray is an ordinary background prisoner until he has a reason to talk to Adam.
+            string? name = npc.Id == StoryBrawlIds.DrayNpcId && planning?.Brawl?.IsUnlocked == true ? StoryBrawlIds.DrayName
+                : StoryOpeningObjective.InteractiveNpcNames.GetValueOrDefault(npc.Id);
+            if (name == null) continue;
             string id = npc.Id;
             OnFootCharacter character = npc;
             result.Add(new StationInteraction(id, npc.Position, TalkRadius, name, "Press E to talk", () =>
             {
                 planning?.OnTalk(id);
-                if ((planning?.Planning.BeginConversation(id) ?? planning?.Barter?.BeginConversation(id)) is { } prompt) planning!.OnPrompt(prompt);
-                else onResult(planning?.Barter?.Talk(id) ?? planning?.Planning.Talk(id) ?? objective.Talk(id));
+                if ((planning?.Planning.BeginConversation(id) ?? planning?.Barter?.BeginConversation(id) ?? planning?.Brawl?.BeginConversation(id)) is { } prompt) planning!.OnPrompt(prompt);
+                else onResult(planning?.Brawl?.Talk(id) ?? planning?.Barter?.Talk(id) ?? planning?.Planning.Talk(id) ?? objective.Talk(id));
             }, () => character.Position)); // patrolling guards keep their prompt with them
         }
         if (planning?.Planning.Step == StoryEscapeStep.WatchTheRound)

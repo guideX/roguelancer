@@ -87,6 +87,8 @@ public sealed class PlayerCharacter
     public Vector3 LogicalForward => ForwardFromYaw(YawDegrees);
     public Vector3 RenderedModelForward => _modelConfiguration.GetRenderedForward(YawDegrees);
     public bool CapsuleDebugVisible { get; set; }
+    /// <summary>Scales walking, running and strafing (STORY5: moving behind a guard is slower). 1 is ordinary movement.</summary>
+    public float SpeedScale { get; set; } = 1.0f;
     public string StateLabel => _animation?.State.ToString() ?? (IsGrounded ? "Placeholder" : "Placeholder (airborne)");
 
     public void LoadGraphics(GraphicsDevice graphicsDevice)
@@ -130,6 +132,17 @@ public sealed class PlayerCharacter
         VerticalVelocity = 0.0f;
     }
 
+    /// <summary>Moves the capsule by an outside force (a blow), through the same collision as walking.</summary>
+    public void Displace(Vector3 displacement)
+    {
+        displacement.Y = 0.0f;
+        if (displacement.LengthSquared() < 0.0000001f) return;
+        Position = _scene.ResolveMovement(Position, Position + displacement, CapsuleHeight, IsGrounded, GroundNormal, out _);
+    }
+
+    /// <summary>Turns toward a yaw at a bounded rate without moving.</summary>
+    public void FaceToward(float yawDegrees, float maxDegrees) => YawDegrees = RotateTowards(YawDegrees, yawDegrees, maxDegrees);
+
     public void Update(KeyboardState keyboard, CharacterCamera camera, float deltaSeconds, PerformanceDiagnostics diagnostics)
     {
         bool forwardHeld = keyboard.IsKeyDown(Keys.W) || keyboard.IsKeyDown(Keys.Up);
@@ -170,6 +183,7 @@ public sealed class PlayerCharacter
         else if (backwardHeld && !forwardHeld) movement -= camera.MovementForward * WalkSpeed;
         if (leftHeld && !rightHeld) movement -= camera.MovementRight * StrafeSpeed;
         else if (rightHeld && !leftHeld) movement += camera.MovementRight * StrafeSpeed;
+        movement *= SpeedScale;
         RequestedMovement = movement;
         RequestedMovementDirection = movement.LengthSquared() > 0.0001f ? Vector3.Normalize(movement) : Vector3.Zero;
         Vector3 previousPosition = Position;

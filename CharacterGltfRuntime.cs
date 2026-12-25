@@ -114,6 +114,9 @@ public sealed class CharacterGltfAnimationClip
     /// <summary>Names of the animated nodes as authored in the clip's own file (empty when unknown).</summary>
     public IReadOnlyDictionary<int, string> TargetNodeNames { get; }
 
+    /// <summary>Raw curves of one node, for retargeting (<see cref="CharacterClipRetargeter"/>); null when it is not animated.</summary>
+    internal CharacterGltfNodeCurves CurvesOf(int nodeIndex) => _curves.TryGetValue(nodeIndex, out CharacterGltfNodeCurves curves) ? curves : null;
+
     public Matrix4x4 SampleLocal(CharacterGltfNode node, int nodeIndex, float time, int rootNodeIndex, bool stripRootVertical)
     {
         Vector3 translation = node.Translation;
@@ -158,6 +161,10 @@ internal sealed class CharacterGltfCurve<T>
         _step = step;
         _lerp = lerp;
     }
+
+    public float[] Times => _times;
+    public T[] Values => _values;
+    public bool IsStep => _step;
 
     public T Sample(float time)
     {
@@ -331,7 +338,7 @@ internal sealed class CharacterGltfDocument : IDisposable
     private List<CharacterGltfPrimitive> DecodePrimitives(IReadOnlyList<CharacterGltfNode> nodes)
     {
         List<CharacterGltfPrimitive> primitives = new();
-        JsonElement meshes = _root.GetProperty("meshes");
+        if (!_root.TryGetProperty("meshes", out JsonElement meshes)) return primitives; // skeleton-only combat clips (STORY5)
         foreach (CharacterGltfNode node in nodes)
         {
             if (node.MeshIndex < 0) continue;

@@ -120,3 +120,16 @@ Full hashes: `D:\dev\STORY2_ARTIFACTS\character_copy_hashes.txt`. `main` also co
 Still Adam stand-ins: prisoners (both variants), technicians and the medical orderly. No prisoner model exists yet.
 
 **Licensing: not verified.** Neither `ALEX\` nor `SWAT\` contains a licence or readme. The clip names and `mixamorig` skeletons indicate Adobe Mixamo exports, but the terms they were obtained under are not recorded anywhere in the repository. Like Adam, the GLBs stay git-ignored and are not redistributed. The owner should confirm the source and terms before any public build.
+
+## 9. STORY5 combat clips
+
+Section 6 describes STORY2. Combat now exists: eight skeleton-only GLBs in the git-ignored `Content/Characters/Combat/Animations/`, built by `tools/story/Build-CombatClips.ps1` from `ALEX\` and `SWAT\`. They are retargeted by bone name at load time, so one set fits Adam, SWAT and Alex, and future clips no longer have to be downloaded on the character that uses them. Sources, substitutes and the clips still missing (getting up, fighting idle, footwork, subdue and arrest) are listed in `STORY5_PRISON_BRAWL.md`.
+
+| File | sha256 (prefix) | File | sha256 (prefix) |
+|---|---|---|---|
+| `CombatJab.glb` | `b60277c2` | `CombatHit.glb` | `a388c6eb` |
+| `CombatCross.glb` | `e62f4079` | `CombatStagger.glb` | `6a8ec068` |
+| `CombatHook.glb` | `d1ac2335` | `CombatFall.glb` | `dd24eff1` |
+| `CombatKick.glb` | `44d9edfe` | `CombatBlock.glb` | `1646385e` |
+
+The licence position is the one in section 8: not verified, not redistributed.

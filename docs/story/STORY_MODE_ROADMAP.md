@@ -53,6 +53,8 @@ Story Mode must not grow a second simulation. Every campaign beat should be expr
 | Interior geometry | `InteriorGeometry` (STORY1), `StationTestScene` | **Gap:** the station bay still has its own copy of the box/collider code. Migrating it onto `InteriorGeometry` is a contained refactor for a later phase; it was not done in STORY1 to avoid regressing the station bay while its character assets are missing |
 | Doors and interactions | `StationDoorController`, `StationInteraction`, `StationInteractionResolver` | Reused unchanged. Locks are a scene-level policy (`DetentionDoor.Restricted`) |
 | NPCs on foot | `CharacterAsset`/`CharacterAssetCache`, `CharacterAnimationController`, `CharacterRenderer` (GPU skinning); STORY2 `StoryCharacterCatalog`, `OnFootCharacter`, `DetentionPopulation` | STORY2 populates all 16 STORY1 markers plus 7 prisoners and a warden on rounds (24 NPCs; SWAT and Alex are genuine) with stable ids, roles and story factions. Shared immutable assets, per-instance animation. Genuine models are picked up from `Content/Characters/` automatically |
+| Combat on foot | STORY5 `MeleeFighter`, `MeleeEngagement`, `MeleeBrain`, `MeleeEncounter`, `MeleeClipLibrary` | No prison code in them; any `OnFootCharacter` in any `IInteriorEnvironment` can fight. **Gap:** weapons, several opponents at once, guard subdue and arrest |
+| Defeat and recapture | STORY5 `DefeatRecovery` | Down, fade, move, wake. The caller supplies the place, so a failed escape can reuse it |
 | Dialogue | `StationDialogue`, `StationBarSocial` roles; STORY3 `StoryChoicePrompt` | Single lines, plus one line with a small set of replies (STORY3). Longer dialogue trees remain a gap, to be filled only if a phase needs them |
 | Missions and objectives | `MissionManager`, `Mission`, `MissionGuidanceHUD`, `MissionWaypointSystem` | Space-oriented today. **Gap:** on-foot objective types (talk to, take item, reach area id) keyed to the stable area ids STORY1 defines |
 | Inventory | `CargoHold` (ship), `CombatConsumableInventory` | STORY4 `StoryBarter`: a few personal items, carried or in locker A-3, kept in the story save's `possessions`. **Remaining gap:** anything larger than this prison loop |
@@ -87,7 +89,7 @@ This is the current development direction (owner's STORY2 brief), not a prohibit
 | STORY2R1 | Remaining genuine NPC models: prisoners, technician, medical orderly (guards and officers are done with SWAT and Alex) | Proposed; waits for owner assets |
 | STORY3 | Whispers of Escape: the first conversation about leaving (explore or defer), one observation objective, two patrolling guards | **Complete** (`STORY3_WHISPERS_OF_ESCAPE.md`). Schedules, shift changes and pathfinding were deliberately left out; take them up only when a later phase needs them |
 | STORY4 | Everything Has a Price: personal items with a carry limit, locker A-3 as storage, three one-time trades with Kell and Vasko | **Complete** (`STORY4_EVERYTHING_HAS_A_PRICE.md`). The escape phase must honour its knowledge, favour and shim ids |
-| STORY5 | Character combat and non-lethal defeat: a reusable melee system (punch, kick, block, hit reaction, knockdown, subdue and arrest) | — |
+| STORY5 | Prison Brawl and Non-Lethal Defeat: a reusable unarmed melee system (punch, kick, block, hit reaction, stagger, knockdown), one fight Adam can win or lose, and recovery in his own cell | **Complete** (`STORY5_PRISON_BRAWL.md`). Subdue and arrest by guards were not part of its brief; they belong with recapture in STORY7 |
 | STORY6 | Story Mode menu, campaign state and persistence: New/Continue Story, a versioned `StoryProgress` save block, persistent versus temporary state | — |
 | STORY7 | Prison escape and recapture: the escape approaches, alarm state, return to the same cell on defeat | — |
 | STORY8 | Civilian spacecraft theft and launch: an inferior civilian craft from the hangar, handoff to flight with fugitive status | — |
@@ -101,4 +103,5 @@ This is the current development direction (owner's STORY2 brief), not a prohibit
 
 | Item | Origin | Status |
 |---|---|---|
-| Guard shift changes (the checkpoint rotation Vasko mentions) | Recommended for STORY3; missing from its brief | **Not implemented.** STORY3 added fixed patrols only, and STORY4 did not need shifts. Assign it to a phase before the escape (STORY7) relies on it |
+| Guard shift changes (the checkpoint rotation Vasko mentions) | Recommended for STORY3; missing from its brief | **Not implemented.** STORY3 added fixed patrols only, and neither STORY4 nor STORY5 needed shifts. Assign it to a phase before the escape (STORY7) relies on it |
+| Guards who subdue and arrest Adam | STORY5's original roadmap line | **Not implemented.** STORY5 built the melee system and the recovery they need; assign them to STORY7 |
