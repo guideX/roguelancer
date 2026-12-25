@@ -18,6 +18,7 @@ namespace Roguelancer;
 ///   --story-character-preview=DIR  development-only: show a rigged GLB character folder in the common area (F5 cycles clips)
 ///   --story2-objective-smoke     headless STORY2 opening objective / story save smoke suite (also part of --all-smoke)
 ///   --story3-smoke               headless STORY3 escape planning / patrol smoke suite (also part of --all-smoke)
+///   --story4-smoke               headless STORY4 storage / barter smoke suite (also part of --all-smoke)
 ///   --story-save-path=PATH       development: use this story save file instead of %LOCALAPPDATA%\Roguelancer\Saves\story_save.json
 ///   --story-reset-progress       development: set the existing story save aside (renamed, not deleted) and start the opening fresh
 /// </summary>
@@ -33,7 +34,8 @@ public sealed record StoryLaunchOptions(
     bool RunStory2ObjectiveSmoke = false,
     string? StorySavePath = null,
     bool ResetStoryProgress = false,
-    bool RunStory3Smoke = false)
+    bool RunStory3Smoke = false,
+    bool RunStory4Smoke = false)
 {
     public static readonly StoryLaunchOptions None = new(false, false, false, null, false, false, null);
 
@@ -69,6 +71,7 @@ public sealed record StoryLaunchOptions(
             RunStory2ObjectiveSmoke: Has("--story2-objective-smoke"),
             StorySavePath: string.IsNullOrWhiteSpace(savePath) ? null : savePath,
             ResetStoryProgress: Has("--story-reset-progress"),
-            RunStory3Smoke: Has("--story3-smoke"));
+            RunStory3Smoke: Has("--story3-smoke"),
+            RunStory4Smoke: Has("--story4-smoke"));
     }
 }

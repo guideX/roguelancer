@@ -248,9 +248,10 @@ public sealed class StoryRoundWatch
     }
 }
 
-/// <summary>What the facility interactions need for STORY3; omitted, they behave exactly as in STORY2.</summary>
+/// <summary>What the facility interactions need for STORY3 and, with a barter model, STORY4; omitted, they behave exactly as in STORY2.</summary>
 public sealed record StoryPlanningHooks(
     StoryEscapePlanning Planning,
     Action<StoryChoicePrompt> OnPrompt,
     Action<string> OnTalk,
-    Action OnWatch);
+    Action OnWatch,
+    StoryBarter? Barter = null);

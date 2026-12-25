@@ -180,6 +180,37 @@ public sealed class StoryOpeningObjective
     internal bool RemoveFlag(string flag) => Changed(_flags.Remove(flag));
     internal bool CompleteObjective(string objectiveId) => Changed(_completedObjectives.Add(objectiveId));
 
+    // STORY4 (StoryBarter) items. An item is always in exactly one location.
+    internal bool RecordGrant(string rewardId) => Changed(_grantedRewards.Add(rewardId));
+
+    /// <summary>Moves an item that already exists; an unknown item is never created here.</summary>
+    internal bool MoveItem(string itemId, string location)
+    {
+        StoryPossessionData? item = _possessions.FirstOrDefault(p => p.ItemId == itemId);
+        if (item == null || item.Location == location) return false;
+        item.Location = location;
+        return Changed(true);
+    }
+
+    /// <summary>Gives Adam a new item once per reward id, and never a second copy.</summary>
+    internal bool GrantItem(string rewardId, string itemId)
+    {
+        if (!RecordGrant(rewardId) || CopiesOf(itemId) > 0) return false;
+        _possessions.Add(new StoryPossessionData { ItemId = itemId, Location = StoryOpeningIds.AdamLocation });
+        return true;
+    }
+
+    /// <summary>Load repair only: moves the item, creating it if the save lost it.</summary>
+    internal void PutItem(string itemId, string location)
+    {
+        if (CopiesOf(itemId) > 0) MoveItem(itemId, location);
+        else
+        {
+            _possessions.Add(new StoryPossessionData { ItemId = itemId, Location = location });
+            Changed(true);
+        }
+    }
+
     private bool Changed(bool changed)
     {
         if (changed) Revision++;
@@ -331,6 +362,10 @@ public sealed class StoryOpeningObjective
         }
 
         bool photoWithAdam = o.LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation;
+        // STORY4: once "Settling In" is recorded as finished, the locker is
+        // storage and the holo-photo may be kept there.
+        bool photoStored = o.Step == StoryOpeningStep.Completed && o._grantedRewards.Contains(StoryOpeningIds.PhotoRewardId)
+                           && o.LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.LockerLocation;
         bool completed = o.Step == StoryOpeningStep.Completed || o._completedObjectives.Contains(StoryOpeningIds.ObjectiveId)
                          || o._grantedRewards.Contains(StoryOpeningIds.PhotoRewardId) || photoWithAdam;
         if (completed)
@@ -345,7 +380,7 @@ public sealed class StoryOpeningObjective
                 warnings.Add("granted holo-photo missing from possessions; restored to Adam");
                 o._possessions.Add(new StoryPossessionData { ItemId = StoryOpeningIds.PhotoItemId, Location = StoryOpeningIds.AdamLocation });
             }
-            else if (!photoWithAdam)
+            else if (!photoWithAdam && !photoStored)
             {
                 warnings.Add("granted holo-photo was still in storage; moved to Adam");
                 o._possessions.First(p => p.ItemId == StoryOpeningIds.PhotoItemId).Location = StoryOpeningIds.AdamLocation;
@@ -367,6 +402,8 @@ public sealed class StoryOpeningObjective
                 o.Step = StoryOpeningStep.CollectEffects;
             }
         }
+        StoryBarter.Repair(o, warnings);
+        o.Revision = 0; // loading is not progress
         return o;
     }
 }
@@ -526,6 +563,8 @@ public static class StoryInteractionTargeting
 public static class StoryOpeningInteractions
 {
     public const float TalkRadius = 2.4f;
+    /// <summary>The bunk's own 1.3 m barely clears its frame; picking something up needs a comfortable reach.</summary>
+    public const float CollectRadius = 1.8f;
 
     public static List<StationInteraction> Build(
         IReadOnlyList<StationInteraction> sceneInteractions,
@@ -537,7 +576,19 @@ public static class StoryOpeningInteractions
         List<StationInteraction> result = new();
         foreach (StationInteraction interaction in sceneInteractions)
         {
-            if (interaction.Id == StoryOpeningIds.LockerInteractionId)
+            StoryBarter? barter = planning?.Barter;
+            if (interaction.Id == StoryOpeningIds.LockerInteractionId && barter?.CanUseStorage == true)
+            {
+                result.Add(new StationInteraction(interaction.Id, interaction.Position, interaction.Radius, "Personal locker A-3", "Press E to store or take items",
+                    () => planning!.OnPrompt(barter.OpenLocker()!)));
+            }
+            else if (barter?.CanCollectFrom(interaction.Id) == true)
+            {
+                string item = interaction.Id == StoryBarterIds.BunkInteractionId ? "Press E to take the blanket" : "Press E to take a ration bar";
+                result.Add(new StationInteraction(interaction.Id, interaction.Position, MathF.Max(interaction.Radius, CollectRadius), interaction.DisplayLabel, item,
+                    () => onResult(barter.Collect(interaction.Id))));
+            }
+            else if (interaction.Id == StoryOpeningIds.LockerInteractionId)
             {
                 string action = objective.LockerReleased && objective.LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.LockerLocation
                     ? "Press E to open"
@@ -558,8 +609,8 @@ public static class StoryOpeningInteractions
             result.Add(new StationInteraction(id, npc.Position, TalkRadius, name, "Press E to talk", () =>
             {
                 planning?.OnTalk(id);
-                if (planning?.Planning.BeginConversation(id) is { } prompt) planning.OnPrompt(prompt);
-                else onResult(planning?.Planning.Talk(id) ?? objective.Talk(id));
+                if ((planning?.Planning.BeginConversation(id) ?? planning?.Barter?.BeginConversation(id)) is { } prompt) planning!.OnPrompt(prompt);
+                else onResult(planning?.Barter?.Talk(id) ?? planning?.Planning.Talk(id) ?? objective.Talk(id));
             }, () => character.Position)); // patrolling guards keep their prompt with them
         }
         if (planning?.Planning.Step == StoryEscapeStep.WatchTheRound)

@@ -55,7 +55,7 @@ Story Mode must not grow a second simulation. Every campaign beat should be expr
 | NPCs on foot | `CharacterAsset`/`CharacterAssetCache`, `CharacterAnimationController`, `CharacterRenderer` (GPU skinning); STORY2 `StoryCharacterCatalog`, `OnFootCharacter`, `DetentionPopulation` | STORY2 populates all 16 STORY1 markers plus 7 prisoners and a warden on rounds (24 NPCs; SWAT and Alex are genuine) with stable ids, roles and story factions. Shared immutable assets, per-instance animation. Genuine models are picked up from `Content/Characters/` automatically |
 | Dialogue | `StationDialogue`, `StationBarSocial` roles; STORY3 `StoryChoicePrompt` | Single lines, plus one line with a small set of replies (STORY3). Longer dialogue trees remain a gap, to be filled only if a phase needs them |
 | Missions and objectives | `MissionManager`, `Mission`, `MissionGuidanceHUD`, `MissionWaypointSystem` | Space-oriented today. **Gap:** on-foot objective types (talk to, take item, reach area id) keyed to the stable area ids STORY1 defines |
-| Inventory | `CargoHold` (ship), `CombatConsumableInventory` | **Gap:** no personal (on-foot) inventory. Prison possessions need a small personal inventory persisted in `SaveGameData` |
+| Inventory | `CargoHold` (ship), `CombatConsumableInventory` | STORY4 `StoryBarter`: a few personal items, carried or in locker A-3, kept in the story save's `possessions`. **Remaining gap:** anything larger than this prison loop |
 | Reputation and law | `ReputationManager`, `FactionManager`, `PoliceFugitiveManager`, `PoliceFugitiveSurrenderService` | The escape should set the existing fugitive state; pursuit then reuses police enforcement |
 | Save/load | `SaveGameManager`, `SaveGameData` (single JSON, `%LOCALAPPDATA%\Roguelancer\Saves\player_save.json`); STORY2 `StoryProgressStore` (`story_save.json`, versioned, separate slot) | STORY2 added the separate, versioned story slot (objective step, flags, granted rewards, possessions); open-world saves are unchanged. **Remaining gap:** named checkpoints, dwelling ownership, and persistent versus temporary escape state (STORY6/STORY7) |
 | Ship continuity | `ShipLoadout`, `ShipDealer`, `Ship` | The stolen craft becomes the player ship through the same path a ship purchase uses |
@@ -86,7 +86,7 @@ This is the current development direction (owner's STORY2 brief), not a prohibit
 | STORY2 | Adam, a living prison and the first objective | **Complete** (`STORY2_OPENING_OBJECTIVE.md`). Genuine Adam; 24 NPCs with genuine SWAT (guards, armoured response) and Alex (officer, warden) models, the rest Adam stand-ins; four talkable characters; objective "Settling In" with a separate versioned story save slot (`STORY2_CHARACTER_POPULATION.md` covers the population) |
 | STORY2R1 | Remaining genuine NPC models: prisoners, technician, medical orderly (guards and officers are done with SWAT and Alex) | Proposed; waits for owner assets |
 | STORY3 | Whispers of Escape: the first conversation about leaving (explore or defer), one observation objective, two patrolling guards | **Complete** (`STORY3_WHISPERS_OF_ESCAPE.md`). Schedules, shift changes and pathfinding were deliberately left out; take them up only when a later phase needs them |
-| STORY4 | Personal possessions, storage and trading: personal inventory, cell locker, prisoner trading and favours | — |
+| STORY4 | Everything Has a Price: personal items with a carry limit, locker A-3 as storage, three one-time trades with Kell and Vasko | **Complete** (`STORY4_EVERYTHING_HAS_A_PRICE.md`). The escape phase must honour its knowledge, favour and shim ids |
 | STORY5 | Character combat and non-lethal defeat: a reusable melee system (punch, kick, block, hit reaction, knockdown, subdue and arrest) | — |
 | STORY6 | Story Mode menu, campaign state and persistence: New/Continue Story, a versioned `StoryProgress` save block, persistent versus temporary state | — |
 | STORY7 | Prison escape and recapture: the escape approaches, alarm state, return to the same cell on defeat | — |
@@ -96,3 +96,9 @@ This is the current development direction (owner's STORY2 brief), not a prohibit
 | STORY11 | Establishing reputation with the Liberty Rogues | — |
 | STORY12 | Recovery of Adam's impounded pirate transport | — |
 | STORY13 | Complete opening campaign qualification | — |
+
+## Deferred work
+
+| Item | Origin | Status |
+|---|---|---|
+| Guard shift changes (the checkpoint rotation Vasko mentions) | Recommended for STORY3; missing from its brief | **Not implemented.** STORY3 added fixed patrols only, and STORY4 did not need shifts. Assign it to a phase before the escape (STORY7) relies on it |

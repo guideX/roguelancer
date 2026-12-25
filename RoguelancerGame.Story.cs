@@ -50,6 +50,8 @@ namespace Roguelancer {
         // STORY3 escape planning: persistent steps live in the same story progress;
         // the open choice and the observation are per-visit only.
         private StoryEscapePlanning? _storyPlanning;
+        // STORY4 storage and barter: no state of its own, everything is in the story progress.
+        private StoryBarter? _storyBarter;
         private StoryChoicePrompt? _storyPrompt;
         private int _storyPromptIndex;
         private readonly StoryRoundWatch _storyWatch = new();
@@ -130,10 +132,13 @@ namespace Roguelancer {
             EnsureStoryProgressLoaded();
             _storyObjective!.ResetTransientState();
             _storyPlanning!.ResetTransientState();
+            _storyBarter!.ResetTransientState();
             _storyPrompt = null;
             _storyWatch.Stop();
             RebuildStoryInteractions();
-            _storyMessage = _storyPlanning.IsComplete
+            _storyMessage = _storyBarter.IsUnlocked && !_storyBarter.IsComplete
+                ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyBarter.StepText}."
+                : _storyPlanning.IsComplete
                 ? "Cell A-3, Liberty Navy Detention Facility LNDF-04."
                 : _storyPlanning.IsUnlocked
                 ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyPlanning.StepText}."
@@ -307,6 +312,7 @@ namespace Roguelancer {
             List<string> warnings = new();
             _storyObjective = StoryOpeningObjective.FromData(status == StoryProgressLoadStatus.Loaded ? data : null, warnings);
             _storyPlanning = new StoryEscapePlanning(_storyObjective);
+            _storyBarter = new StoryBarter(_storyObjective, _storyPlanning);
             Console.WriteLine($"[STORY2] Story save {_storyProgressStore.SavePath}: {status}{(string.IsNullOrEmpty(detail) ? string.Empty : $" ({detail})")}; objective step {_storyObjective.Step}, escape planning {_storyPlanning.Step}, holo-photo at {_storyObjective.LocationOf(StoryOpeningIds.PhotoItemId)}");
             foreach (string warning in warnings) Console.WriteLine($"[STORY2]   repaired: {warning}");
             if (status is StoryProgressLoadStatus.NewerVersion or StoryProgressLoadStatus.Corrupt)
@@ -338,7 +344,7 @@ namespace Roguelancer {
             if (_storyScene == null || _storyObjective == null) return;
             _storyInteractions.Clear();
             _storyInteractions.AddRange(StoryOpeningInteractions.Build(_storyScene.BuildInteractions(SayStory), _storyPopulation.Characters, _storyObjective, HandleStoryInteractionResult,
-                new StoryPlanningHooks(_storyPlanning!, OpenStoryPrompt, HoldStoryGuardForTalk, BeginStoryWatch)));
+                new StoryPlanningHooks(_storyPlanning!, OpenStoryPrompt, HoldStoryGuardForTalk, BeginStoryWatch, _storyBarter)));
         }
 
         // ------------------------------------------------------------------
@@ -360,14 +366,20 @@ namespace Roguelancer {
             StoryChoice choice = _storyPrompt.Choices[index];
             _storyPrompt = null;
             Console.WriteLine($"[STORY3] Adam: {choice.Text}");
-            HandleStoryInteractionResult(_storyPlanning!.Choose(choice.Id));
+            if (!StoryBarter.OwnsChoice(choice.Id))
+            {
+                HandleStoryInteractionResult(_storyPlanning!.Choose(choice.Id));
+                return;
+            }
+            HandleStoryInteractionResult(_storyBarter!.Choose(choice.Id, out StoryChoicePrompt? next));
+            if (next != null) OpenStoryPrompt(next); // the locker stays open until Adam closes it
         }
 
         /// <summary>Digits pick directly; arrows or W/S and Enter pick the highlighted reply. E is ignored so a double press cannot choose. Esc steps away and changes nothing.</summary>
         private void UpdateStoryPromptInput(Func<Keys, bool> pressed)
         {
             int count = _storyPrompt!.Choices.Count;
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < Math.Min(count, 9); i++)
             {
                 if (!pressed(Keys.D1 + i) && !pressed(Keys.NumPad1 + i)) continue;
                 ChooseStoryOption(i);
@@ -420,7 +432,7 @@ namespace Roguelancer {
         {
             if (!string.IsNullOrEmpty(result.Line)) SayStory(result.Display);
             if (!result.ProgressChanged) return;
-            SaveStoryProgress(result.ObjectiveCompleted ? "objective complete" : $"checkpoint {(_storyPlanning!.IsUnlocked ? _storyPlanning.Step.ToString() : _storyObjective!.Step.ToString())}");
+            SaveStoryProgress(result.ObjectiveCompleted ? "objective complete" : _storyBarter!.IsUnlocked ? "storage and barter" : $"checkpoint {(_storyPlanning!.IsUnlocked ? _storyPlanning.Step.ToString() : _storyObjective!.Step.ToString())}");
             RebuildStoryInteractions();
         }
 
@@ -438,6 +450,19 @@ namespace Roguelancer {
             catch (Exception ex)
             {
                 Console.WriteLine($"[STORY3 SMOKE] FAIL exception: {ex}");
+                return (0, 1);
+            }
+        }
+
+        private (int Passed, int Failed) RunStory4BarterSmokeTest()
+        {
+            try
+            {
+                return new Story4BarterSmokeTest().Run();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[STORY4 SMOKE] FAIL exception: {ex}");
                 return (0, 1);
             }
         }
@@ -787,10 +812,11 @@ namespace Roguelancer {
                 .Select(l => (l, new Color(230, 230, 210), -1)).ToList();
             for (int i = 0; i < _storyPrompt.Choices.Count; i++)
                 rows.Add(($"{i + 1}.  {_storyPrompt.Choices[i].Text}", i == _storyPromptIndex ? new Color(255, 205, 90) : Color.White, i));
-            rows.Add(("1-2 or Up/Down + Enter to answer   Esc to step away", new Color(160, 170, 190), -1));
+            rows.Add(($"1-{Math.Min(_storyPrompt.Choices.Count, 9)} or Up/Down + Enter to answer   Esc to step away", new Color(160, 170, 190), -1));
             float lineHeight = _font.LineSpacing * scale + 4;
             float blockWidth = rows.Max(r => _font.MeasureString(r.Text).X) * scale;
-            Vector2 origin = new((width - blockWidth) * 0.5f, height * 0.66f);
+            // A longer list (the locker) moves up so that it always fits above the bottom edge.
+            Vector2 origin = new((width - blockWidth) * 0.5f, MathF.Min(height * 0.66f, height - lineHeight * rows.Count - 24));
             Rectangle back = new((int)origin.X - 16, (int)origin.Y - 10, (int)blockWidth + 32, (int)(lineHeight * rows.Count) + 18);
             _spriteBatch.Draw(_pixel, back, new Color(10, 16, 30) * 0.88f);
             _spriteBatch.Draw(_pixel, new Rectangle(back.X, back.Y, back.Width, 3), new Color(140, 220, 255));
@@ -831,7 +857,9 @@ namespace Roguelancer {
             if (_font == null || _pixel == null || _storyObjective == null || _storyScene == null || _storyCamera == null) return;
             StoryOpeningObjective objective = _storyObjective;
             StoryEscapePlanning planning = _storyPlanning!;
+            StoryBarter barter = _storyBarter!;
             string? targetId = planning.IsUnlocked ? planning.TargetId : objective.TargetId;
+            IReadOnlyList<string> barterTargets = barter.TargetIds;
             Vector3 eye = _storyCamera.Position;
             int height = GraphicsDevice.Viewport.Height;
             Color gold = new(255, 205, 90);
@@ -855,29 +883,36 @@ namespace Roguelancer {
                 foreach (OnFootCharacter npc in _storyPopulation.Characters)
                 {
                     if (!StoryOpeningObjective.InteractiveNpcNames.TryGetValue(npc.Id, out string? name)) continue;
-                    bool target = targetId == npc.Id;
+                    bool target = targetId == npc.Id || barterTargets.Contains(npc.Id);
                     DrawTag(npc.Position + new Vector3(0, 2.05f, 0), name, tagColor, 10.0f);
                     if (target) DrawTag(npc.Position + new Vector3(0, 2.45f, 0), "OBJECTIVE", gold, 30.0f);
                 }
             }
             if (targetId == StoryEscapeIds.WatchSpotId && !_storyWatch.IsWatching)
                 DrawTag(StoryRoundWatch.SpotPosition + new Vector3(0, 1.7f, 0), "OBJECTIVE: watch from here", gold, 30.0f);
-            if (targetId == StoryOpeningIds.LockerInteractionId)
+            if (targetId == StoryOpeningIds.LockerInteractionId || barterTargets.Contains(StoryOpeningIds.LockerInteractionId))
             {
                 StationInteraction? locker = _storyInteractions.FirstOrDefault(i => i.Id == StoryOpeningIds.LockerInteractionId);
                 if (locker != null) DrawTag(locker.Position + new Vector3(0, 2.1f, 0), "OBJECTIVE: locker A-3", gold, 30.0f);
             }
 
+            foreach (StationInteraction source in _storyInteractions.Where(i => i.Id is StoryBarterIds.BunkInteractionId or StoryBarterIds.CounterInteractionId && barterTargets.Contains(i.Id)))
+                DrawTag(source.Position + new Vector3(0, 1.4f, 0), $"OBJECTIVE: {source.DisplayLabel.ToLowerInvariant()}", gold, 30.0f);
+
             List<string> lines = new()
             {
-                planning.IsUnlocked
+                barter.IsUnlocked
+                    ? barter.IsComplete ? $"OBJECTIVE COMPLETE: {StoryBarterIds.ObjectiveTitle}"
+                        : $"OBJECTIVE: {StoryBarterIds.ObjectiveTitle}  ({barter.StepNumber}/{StoryBarter.StepCount})"
+                    : planning.IsUnlocked
                     ? planning.IsComplete ? $"OBJECTIVE COMPLETE: {StoryEscapeIds.ObjectiveTitle}"
                         : $"OBJECTIVE: {StoryEscapeIds.ObjectiveTitle}  ({planning.StepNumber}/{StoryEscapePlanning.StepCount}){(planning.IsDeferred ? "  - put off for now" : string.Empty)}"
                     : $"OBJECTIVE: {StoryOpeningIds.ObjectiveTitle}  ({objective.StepNumber}/{StoryOpeningObjective.StepCount})",
-                planning.IsUnlocked ? planning.StepText : objective.StepText,
+                barter.IsUnlocked ? barter.StepText : planning.IsUnlocked ? planning.StepText : objective.StepText,
             };
             if (_storyWatch.IsWatching) lines.Add(_storyWatch.Status);
-            if (objective.LocationOf(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation) lines.Add($"Carrying: {StoryOpeningIds.PhotoItemName}");
+            if (barter.CanUseStorage)
+                lines.Add($"Carrying ({barter.Carried.Count}/{StoryBarter.CarryCapacity}): {(barter.Carried.Count == 0 ? "nothing" : string.Join(", ", barter.Carried.Select(StoryBarter.NameOf)))}");
             if (!string.IsNullOrEmpty(_storySaveStatus)) lines.Add(_storySaveStatus);
             const float panelScale = 0.72f;
             float lineHeight = _font.LineSpacing * panelScale + 2;
@@ -1465,6 +1500,7 @@ namespace Roguelancer {
                 TourCheck("A background character within reach offers no interaction", nearby && _storyInteractions.All(i => i.Id != orderly.Id), $"orderly {Vector3.Distance(orderly.Position, _storyPlayer.Position):0.00} m away");
             });
             BuildEscapeTourActions(tour, Act, Do, Walk, Face, Press, Capture, MeetReyes);
+            BuildBarterTourActions(tour, Act, Do, Walk, Face, Press, Capture);
             Do("walkthrough end", () => tour.ShowPrompt = false);
         }
 
@@ -1638,6 +1674,172 @@ namespace Roguelancer {
             StoryOpeningObjective O() => _storyObjective!;
         }
 
+        /// <summary>
+        /// STORY4 walkthrough, continuing from the completed STORY3: ask Vasko
+        /// empty-handed, collect the ration bar, hit the carry limit, use the
+        /// locker, reload, trade with Vasko and Kell, reload again.
+        /// </summary>
+        private void BuildBarterTourActions(
+            StoryTourState tour,
+            Action<string, Func<StoryTourState, float, bool>> act,
+            Action<string, Action> run,
+            Action<string, float, float> walk,
+            Action<float, float> face,
+            Action<string, string> press,
+            Action<string> capture)
+        {
+            StoryBarter B() => _storyBarter!;
+            string? At(string item) => _storyObjective!.LocationOf(item);
+            Vector3 kell = _storyPopulation.Find(StoryOpeningIds.NeighbourNpcId)!.Position;
+            Vector3 vasko = _storyPopulation.Find(StoryOpeningIds.GossipNpcId)!.Position;
+
+            void Reload(string reason)
+            {
+                ExitStoryMode();
+                _storyObjective = null;
+                _storyPlanning = null;
+                _storyBarter = null;
+                _storyProgressStore = null;
+                EnterStoryMode(new KeyboardState(), reason);
+                tour.ShowPrompt = true;
+                _storyCamera!.FirstPerson = true;
+            }
+            void Key(string label, Keys key) => run($"key {key}: {label}", () =>
+            {
+                TourCheck($"STORY4 a prompt is open for '{label}'", _storyPrompt != null, _storyPrompt?.Line ?? "no prompt");
+                if (_storyPrompt != null) UpdateStoryPromptInput(k => k == key);
+            });
+            void ToVasko()
+            {
+                walk("north end of cell block", 0.0f, 22.6f);
+                walk("common area entrance", -1.2f, 24.9f);
+                walk("west of the tables", -6.9f, 26.2f);
+                walk("beside Vasko", -6.9f, 27.3f);
+                face(vasko.X, vasko.Z);
+                press(StoryOpeningIds.GossipNpcId, "Vasko (barter)");
+            }
+            void FromVaskoToBlock()
+            {
+                walk("west of the tables (return)", -6.9f, 26.2f);
+                walk("common area entrance (return)", -1.2f, 24.9f);
+                walk("north end of cell block (return)", 0.0f, 22.6f);
+            }
+            void ToLocker()
+            {
+                walk("past the end of the bunk", -3.9f, 12.9f);
+                walk("locker A-3", -4.7f, 13.35f);
+                face(-5.6f, 13.4f);
+                press(StoryOpeningIds.LockerInteractionId, "locker A-3 (storage)");
+            }
+            void ToBunk()
+            {
+                walk("cell floor", -3.6f, 11.9f);
+                walk("beside the bunk", -4.5f, 11.7f);
+                face(-5.6f, 11.3f);
+                press(StoryBarterIds.BunkInteractionId, "the bunk");
+            }
+            void LeaveCell()
+            {
+                walk("inside cell door", -3.3f, 13.1f);
+                face(-2.5f, 13.1f);
+                press(DetentionFacilityScene.AdamCellDoorId, "Adam's cell door");
+                act("cell door opens", (_, _) => _storyScene!.GetDoorController(DetentionFacilityScene.AdamCellDoorId).State == StationDoorState.Open);
+                walk("corridor outside A-3", -0.9f, 13.1f);
+            }
+
+            run("STORY4 unlocked", () =>
+            {
+                _storyCamera!.FirstPerson = true;
+                TourCheck("STORY4 trading opens after STORY3 and points at the mess counter", B().IsUnlocked && !B().IsComplete && B().TargetIds.SequenceEqual(new[] { StoryBarterIds.CounterInteractionId }), B().StepText);
+            });
+            ToVasko();
+            capture("s4_01_vasko_offer_missing_item");
+            Key("try to trade with nothing", Keys.D1);
+            run("refused check", () => TourCheck("STORY4 no ration bar, no trade", _storyPrompt == null && !_storyObjective!.HasFlag(StoryBarterIds.GateGuardKnownFlag), _storyMessage));
+
+            walk("west of the tables (to the mess hall)", -6.9f, 26.2f);
+            walk("common area entrance", -1.2f, 24.9f);
+            walk("common area east", 8.6f, 26.2f);
+            walk("common area by the mess arch", 8.6f, 31.0f);
+            walk("mess hall", 12.0f, 31.0f);
+            walk("mess hall aisle", 12.0f, 33.2f);
+            walk("mess hall aisle east", 22.4f, 33.2f);
+            walk("serving line", 22.4f, 31.9f);
+            face(24.0f, 32.0f);
+            capture("s4_02_mess_counter");
+            press(StoryBarterIds.CounterInteractionId, "the serving counter");
+            run("ration check", () => TourCheck("STORY4 the counter gives one ration bar", At(StoryBarterIds.RationItemId) == StoryOpeningIds.AdamLocation && B().Carried.Count == 2 && !B().CanCollectFrom(StoryBarterIds.CounterInteractionId), _storyMessage));
+            walk("mess hall aisle east (return)", 22.4f, 33.2f);
+            walk("mess hall aisle (return)", 12.0f, 33.2f);
+            walk("mess hall (return)", 12.0f, 31.0f);
+            walk("back through the mess arch", 8.6f, 31.0f);
+            walk("common area east (return)", 8.6f, 26.2f);
+            walk("common area entrance (return)", -0.6f, 24.9f);
+            walk("north end of cell block (return)", 0.0f, 22.6f);
+            walk("corridor outside A-3 (return)", -0.9f, 13.1f);
+            walk("inside cell door (return)", -3.3f, 13.1f);
+
+            ToBunk();
+            run("full check", () => TourCheck("STORY4 the carry limit keeps the blanket on the bunk", At(StoryBarterIds.BlanketItemId) == null && B().CanCollectFrom(StoryBarterIds.BunkInteractionId) && _storyMessage.StartsWith("You are already carrying", StringComparison.Ordinal), _storyMessage));
+            capture("s4_03_carry_limit");
+            ToLocker();
+            capture("s4_04_locker_panel");
+            Key("store the holo-photo", Keys.D1);
+            run("stored check", () => TourCheck("STORY4 the photo is stored and the locker stays open", At(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.LockerLocation && _storyPrompt?.Choices.Any(c => c.Text.StartsWith("Take:", StringComparison.Ordinal)) == true, _storyPrompt?.Line ?? "no prompt"));
+            capture("s4_05_locker_stored");
+            Key("close the locker", Keys.Escape);
+            run("closed check", () =>
+            {
+                TourCheck("STORY4 Esc closes the locker, not the facility", _storyPrompt == null && _storyMode);
+                _storyEscapeHeld = false;
+            });
+            ToBunk();
+            run("blanket check", () => TourCheck("STORY4 with room to carry it, Adam takes the blanket", At(StoryBarterIds.BlanketItemId) == StoryOpeningIds.AdamLocation, _storyMessage));
+            run("reload with items", () =>
+            {
+                Reload("tour reload with stored and carried items");
+                TourCheck("STORY4 stored and carried items survive a fresh-session reload", At(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.LockerLocation && B().Carried.Count == 2 && B().Stored.Count == 1
+                    && !B().CanCollectFrom(StoryBarterIds.BunkInteractionId) && !B().CanCollectFrom(StoryBarterIds.CounterInteractionId), string.Join(", ", B().Carried));
+            });
+
+            LeaveCell();
+            ToVasko();
+            Key("trade the ration bar", Keys.D1);
+            run("info check", () => TourCheck("STORY4 Vasko takes the ration bar and talks", _storyObjective!.HasFlag(StoryBarterIds.GateGuardKnownFlag) && At(StoryBarterIds.RationItemId) == StoryBarterIds.VaskoLocation, _storyMessage));
+            capture("s4_06_vasko_information");
+            press(StoryOpeningIds.GossipNpcId, "Vasko (second offer)");
+            capture("s4_07_vasko_diversion_offer");
+            Key("not now", Keys.D2);
+            FromVaskoToBlock();
+            walk("corridor facing cell B-2", 1.9f, 8.6f);
+            face(kell.X, kell.Z);
+            press(StoryOpeningIds.NeighbourNpcId, "Kell (barter)");
+            capture("s4_08_kell_offer");
+            Key("trade the blanket", Keys.D1);
+            run("shim check", () => TourCheck("STORY4 Kell takes the blanket for one steel shim, and the objective completes", B().IsComplete && At(StoryBarterIds.ShimItemId) == StoryOpeningIds.AdamLocation && At(StoryBarterIds.BlanketItemId) == StoryBarterIds.KellLocation, _storyMessage));
+            capture("s4_09_objective_complete");
+            run("repeat check", () =>
+            {
+                int revision = _storyObjective!.Revision;
+                FindStoryInteractionTarget()?.Action?.Invoke();
+                TourCheck("STORY4 Kell does not trade twice", _storyPrompt == null && _storyObjective.Revision == revision, _storyMessage);
+                string[] opened = _storyScene!.Doors.Values.Where(d => d.Restricted && _storyScene.TryOperateDoor(d.Id, out _)).Select(d => d.Id).ToArray();
+                TourCheck("STORY4 every restricted door still refuses Adam", opened.Length == 0 && !_storyScene.InspectionOverride, string.Join(",", opened));
+            });
+            run("reload after trades", () =>
+            {
+                Reload("tour reload after STORY4");
+                TourCheck("STORY4 the trades survive a fresh-session reload and cannot be repeated", B().IsComplete && StoryBarter.Offers.All(o => B().Trade(o.DoneFlag) == default) && B().Carried.SequenceEqual(new[] { StoryBarterIds.ShimItemId })
+                    && _storyObjective!.Possessions.Select(p => p.ItemId).Distinct().Count() == _storyObjective.Possessions.Count, B().StepText);
+            });
+            ToLocker();
+            Key("take the photo back (Down, Enter)", Keys.Down);
+            Key("take the photo back", Keys.Enter);
+            run("final check", () => TourCheck("STORY4 the photo comes back out of the locker", At(StoryOpeningIds.PhotoItemId) == StoryOpeningIds.AdamLocation && B().Stored.Count == 0, _storyPrompt?.Line ?? "no prompt"));
+            capture("s4_10_locker_after_reload");
+            run("close", () => _storyPrompt = null);
+        }
+
         private void UpdateTourObjective(StoryTourState tour, float dt)
         {
             if (tour.PendingCapturePath != null) return; // waiting for Draw
@@ -1712,7 +1914,7 @@ namespace Roguelancer {
         {
             TourLog($"RESULT: {tour.Passed} passed, {tour.Failed} failed");
             StringBuilder report = new();
-            report.AppendLine("# STORY1 + STORY2 + STORY3 detention facility runtime tour");
+            report.AppendLine("# STORY1 + STORY2 + STORY3 + STORY4 detention facility runtime tour");
             report.AppendLine();
             report.AppendLine($"Generated by `--story-detention-tour` at {DateTime.Now:yyyy-MM-dd HH:mm:ss}. Renderer: MonoGame {GraphicsDevice.Adapter.Description}, back buffer {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}.");
             report.AppendLine();

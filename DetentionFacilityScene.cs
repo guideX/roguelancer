@@ -344,7 +344,7 @@ public sealed class DetentionFacilityScene : IInteriorEnvironment, IDisposable
         interactions.Add(new StationInteraction("common.screen", new Vector3(0.0f, 0.0f, 38.2f), 2.5f, "Newsfeed screen",
             "Press E to watch", () => say("LIBERTY NAVY NEWSFEED: Patrols increased near Buffalo. Rogue activity reported in the outer belt.")));
         interactions.Add(new StationInteraction("mess.counter", new Vector3(22.6f, 0.0f, 32.0f), 2.2f, "Serving counter",
-            "Press E to inspect", () => say("Mess serving line. Meal service and prison trading are planned for STORY2.")));
+            "Press E to inspect", () => say("Mess serving line. One ration bar per prisoner, and the server is counting.")));
         interactions.Add(new StationInteraction("maintenance.vent", new Vector3(-20.9f, 0.0f, 31.0f), 1.6f, "Ventilation shaft",
             "Press E to inspect", () => say("A wide ventilation shaft, grille bolted shut. Reserved for a future escape route.")));
         interactions.Add(new StationInteraction("security.terminal", new Vector3(3.6f, 0.0f, -3.7f), 1.6f, "Checkpoint terminal",
