@@ -58,7 +58,8 @@ public sealed class StoryPossessionData
 /// (<see cref="StoryProgressStore"/>), not in the open-world
 /// <see cref="SaveGameData"/>, so open-world saves are unchanged. Only
 /// persistent campaign state is stored; transient state (door positions, the
-/// dev override, dialogue cycling, messages) is rebuilt on every visit.
+/// dev override, dialogue cycling, messages) is rebuilt on every visit, and an
+/// escape attempt (<see cref="StoryEscapeAttempt"/>) is never written.
 /// </summary>
 public sealed class StoryProgressData
 {
@@ -69,6 +70,14 @@ public sealed class StoryProgressData
 
     [JsonPropertyName("campaign_id")]
     public string CampaignId { get; set; } = StoryOpeningIds.CampaignId;
+
+    /// <summary>
+    /// STORY6: the named checkpoint this save stands at (<see cref="StoryCheckpoints"/>).
+    /// Optional: STORY2 to STORY5 saves do not have it, and it is then worked out
+    /// from the completed objectives. An id this build does not know means a newer build wrote the save.
+    /// </summary>
+    [JsonPropertyName("checkpoint_id")]
+    public string? CheckpointId { get; set; }
 
     [JsonPropertyName("objective_id")]
     public string ObjectiveId { get; set; } = StoryOpeningIds.ObjectiveId;
@@ -176,12 +185,12 @@ public sealed class StoryOpeningObjective
     // Later objectives (StoryEscapePlanning) keep their progress in this same
     // record, as flags and completed objective ids. STORY2 builds already
     // round-trip ids they do not know, so the schema version is unchanged.
-    internal bool AddFlag(string flag) => Changed(_flags.Add(flag));
+    internal bool AddFlag(string flag) => Changed(_flags.Add(Durable(flag)));
     internal bool RemoveFlag(string flag) => Changed(_flags.Remove(flag));
-    internal bool CompleteObjective(string objectiveId) => Changed(_completedObjectives.Add(objectiveId));
+    internal bool CompleteObjective(string objectiveId) => Changed(_completedObjectives.Add(Durable(objectiveId)));
 
     // STORY4 (StoryBarter) items. An item is always in exactly one location.
-    internal bool RecordGrant(string rewardId) => Changed(_grantedRewards.Add(rewardId));
+    internal bool RecordGrant(string rewardId) => Changed(_grantedRewards.Add(Durable(rewardId)));
 
     /// <summary>Moves an item that already exists; an unknown item is never created here.</summary>
     internal bool MoveItem(string itemId, string location)
@@ -195,6 +204,7 @@ public sealed class StoryOpeningObjective
     /// <summary>Gives Adam a new item once per reward id, and never a second copy.</summary>
     internal bool GrantItem(string rewardId, string itemId)
     {
+        Durable(itemId);
         if (!RecordGrant(rewardId) || CopiesOf(itemId) > 0) return false;
         _possessions.Add(new StoryPossessionData { ItemId = itemId, Location = StoryOpeningIds.AdamLocation });
         return true;
@@ -210,6 +220,11 @@ public sealed class StoryOpeningObjective
             Changed(true);
         }
     }
+
+    /// <summary>STORY6: anything recorded here is saved, so ids of a temporary escape attempt are refused.</summary>
+    private static string Durable(string id) => StoryEscapeAttempt.OwnsId(id)
+        ? throw new ArgumentException($"'{id}' belongs to an escape attempt and must not enter the campaign", nameof(id))
+        : id;
 
     private bool Changed(bool changed)
     {
@@ -318,6 +333,7 @@ public sealed class StoryOpeningObjective
     {
         SchemaVersion = StoryProgressData.CurrentSchemaVersion,
         CampaignId = StoryOpeningIds.CampaignId,
+        CheckpointId = StoryCheckpoints.Reached(this).Id,
         ObjectiveId = StoryOpeningIds.ObjectiveId,
         ObjectiveStep = Step.ToString(),
         CompletedObjectives = _completedObjectives.OrderBy(x => x, StringComparer.Ordinal).ToList(),
@@ -404,13 +420,26 @@ public sealed class StoryOpeningObjective
         }
         StoryBarter.Repair(o, warnings);
         StoryBrawl.Repair(o, warnings);
+        // The facts decide; the stored id only names them. STORY5 and older saves have none.
+        StoryCheckpoint reached = StoryCheckpoints.Reached(o);
+        if (StoryCheckpoints.Find(data.CheckpointId)?.IsReached(o) == false)
+            warnings.Add($"checkpoint '{data.CheckpointId}' is ahead of the completed objectives; using '{reached.Id}'");
         o.Revision = 0; // loading is not progress
         return o;
     }
 }
 
 /// <summary>Outcome of reading the story save slot.</summary>
-public enum StoryProgressLoadStatus { NotFound, Loaded, NewerVersion, Corrupt }
+public enum StoryProgressLoadStatus
+{
+    NotFound,
+    Loaded,
+    /// <summary>A newer schema, or a checkpoint this build does not know.</summary>
+    NewerVersion,
+    Corrupt,
+    /// <summary>Only from <see cref="StoryProgressStore.Inspect"/>: the file could not be opened.</summary>
+    Unavailable,
+}
 
 /// <summary>
 /// Story Mode save slot: a single JSON file beside the open-world save
@@ -418,7 +447,7 @@ public enum StoryProgressLoadStatus { NotFound, Loaded, NewerVersion, Corrupt }
 /// same write-temp-then-replace pattern as <see cref="SaveGameManager"/>.
 /// A file from a newer build is never overwritten (the store becomes
 /// read-only); an unreadable file is preserved under a <c>.corrupt-*</c> name
-/// before a fresh start.
+/// before a fresh start. A replaced campaign is kept as <c>.previous-*</c>.
 /// </summary>
 public sealed class StoryProgressStore
 {
@@ -442,7 +471,8 @@ public sealed class StoryProgressStore
 
     public bool Exists => File.Exists(SavePath);
 
-    public StoryProgressLoadStatus TryLoad(out StoryProgressData? data, out string detail)
+    /// <summary>Reads the slot without changing anything: no copies, no read-only switch (STORY6 menu).</summary>
+    public StoryProgressLoadStatus Inspect(out StoryProgressData? data, out string detail)
     {
         data = null;
         detail = string.Empty;
@@ -453,53 +483,112 @@ public sealed class StoryProgressStore
             if (parsed == null || parsed.SchemaVersion <= 0) throw new JsonException("missing or invalid schema version");
             if (parsed.SchemaVersion > StoryProgressData.CurrentSchemaVersion)
             {
-                IsReadOnly = true;
                 detail = $"story save version {parsed.SchemaVersion} is newer than supported version {StoryProgressData.CurrentSchemaVersion}; it will not be overwritten";
+                return StoryProgressLoadStatus.NewerVersion;
+            }
+            if (!string.IsNullOrEmpty(parsed.CheckpointId) && StoryCheckpoints.Find(parsed.CheckpointId) == null)
+            {
+                detail = $"story save checkpoint '{parsed.CheckpointId}' is unknown to this build; it will not be overwritten";
                 return StoryProgressLoadStatus.NewerVersion;
             }
             data = parsed;
             return StoryProgressLoadStatus.Loaded;
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            string preserved = Path.Combine(Path.GetDirectoryName(SavePath) ?? string.Empty,
-                $"{Path.GetFileNameWithoutExtension(SavePath)}.corrupt-{DateTime.UtcNow:yyyyMMddHHmmss}{Path.GetExtension(SavePath)}");
-            try
-            {
-                File.Copy(SavePath, preserved, overwrite: false);
-                PreservedCorruptPath = preserved;
-                detail = $"unreadable story save ({ex.Message}); preserved as {preserved}";
-            }
-            catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
-            {
-                IsReadOnly = true; // could not keep a copy: do not overwrite it either
-                detail = $"unreadable story save ({ex.Message}) and it could not be preserved ({copyEx.Message}); it will not be overwritten";
-            }
+            detail = ex.Message;
             return StoryProgressLoadStatus.Corrupt;
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            detail = ex.Message;
+            return StoryProgressLoadStatus.Unavailable;
+        }
+    }
+
+    public StoryProgressLoadStatus TryLoad(out StoryProgressData? data, out string detail)
+    {
+        StoryProgressLoadStatus status = Inspect(out data, out detail);
+        if (status == StoryProgressLoadStatus.NewerVersion) IsReadOnly = true;
+        if (status is not (StoryProgressLoadStatus.Corrupt or StoryProgressLoadStatus.Unavailable)) return status;
+
+        string reason = detail;
+        string preserved = SiblingPath($"corrupt-{DateTime.UtcNow:yyyyMMddHHmmss}");
+        try
+        {
+            File.Copy(SavePath, preserved, overwrite: false);
+            PreservedCorruptPath = preserved;
+            detail = $"unreadable story save ({reason}); preserved as {preserved}";
+        }
+        catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
+        {
+            IsReadOnly = true; // could not keep a copy: do not overwrite it either
+            detail = $"unreadable story save ({reason}) and it could not be preserved ({copyEx.Message}); it will not be overwritten";
+        }
+        return StoryProgressLoadStatus.Corrupt;
+    }
+
+    /// <summary>
+    /// STORY6 New: puts a new campaign in the slot. An existing file, readable
+    /// or not, is first copied to <c>.previous-*</c>; if that copy or the write
+    /// fails, the slot is left exactly as it was. The caller has asked the player.
+    /// </summary>
+    public bool TryReplace(StoryProgressData fresh, out string? backupPath, out string failure)
+    {
+        backupPath = null;
+        failure = string.Empty;
+        if (File.Exists(SavePath))
+        {
+            string backup = SiblingPath($"previous-{DateTime.UtcNow:yyyyMMddHHmmssfff}");
+            try
+            {
+                File.Copy(SavePath, backup, overwrite: false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                failure = $"the existing save could not be backed up ({ex.Message})";
+                return false;
+            }
+            backupPath = backup;
+        }
+        if (!TryWrite(fresh, out failure)) return false;
+        IsReadOnly = false;
+        return true;
     }
 
     public bool TrySave(StoryProgressData data, out string failure)
     {
+        if (!IsReadOnly) return TryWrite(data, out failure);
+        failure = "story save slot is read-only for this session";
+        return false;
+    }
+
+    private string SiblingPath(string tag) => Path.Combine(Path.GetDirectoryName(SavePath) ?? string.Empty,
+        $"{Path.GetFileNameWithoutExtension(SavePath)}.{tag}{Path.GetExtension(SavePath)}");
+
+    /// <summary>Writes a complete temporary file, flushes it to disk, then swaps it in. An interruption leaves the old save.</summary>
+    private bool TryWrite(StoryProgressData data, out string failure)
+    {
         failure = string.Empty;
-        if (IsReadOnly)
-        {
-            failure = "story save slot is read-only for this session";
-            return false;
-        }
+        string? temp = null;
         try
         {
             data.SchemaVersion = StoryProgressData.CurrentSchemaVersion;
             string directory = Path.GetDirectoryName(SavePath) ?? string.Empty;
             if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-            string temp = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(SavePath)}_{Guid.NewGuid():N}.tmp");
-            File.WriteAllText(temp, JsonSerializer.Serialize(data, JsonOptions));
+            temp = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(SavePath)}_{Guid.NewGuid():N}.tmp");
+            using (FileStream stream = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, data, JsonOptions);
+                stream.Flush(flushToDisk: true);
+            }
             File.Move(temp, SavePath, overwrite: true);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             failure = ex.Message;
+            try { if (temp != null) File.Delete(temp); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
             return false;
         }
     }

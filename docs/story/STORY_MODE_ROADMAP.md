@@ -59,9 +59,9 @@ Story Mode must not grow a second simulation. Every campaign beat should be expr
 | Missions and objectives | `MissionManager`, `Mission`, `MissionGuidanceHUD`, `MissionWaypointSystem` | Space-oriented today. **Gap:** on-foot objective types (talk to, take item, reach area id) keyed to the stable area ids STORY1 defines |
 | Inventory | `CargoHold` (ship), `CombatConsumableInventory` | STORY4 `StoryBarter`: a few personal items, carried or in locker A-3, kept in the story save's `possessions`. **Remaining gap:** anything larger than this prison loop |
 | Reputation and law | `ReputationManager`, `FactionManager`, `PoliceFugitiveManager`, `PoliceFugitiveSurrenderService` | The escape should set the existing fugitive state; pursuit then reuses police enforcement |
-| Save/load | `SaveGameManager`, `SaveGameData` (single JSON, `%LOCALAPPDATA%\Roguelancer\Saves\player_save.json`); STORY2 `StoryProgressStore` (`story_save.json`, versioned, separate slot) | STORY2 added the separate, versioned story slot (objective step, flags, granted rewards, possessions); open-world saves are unchanged. **Remaining gap:** named checkpoints, dwelling ownership, and persistent versus temporary escape state (STORY6/STORY7) |
+| Save/load | `SaveGameManager`, `SaveGameData` (single JSON, `%LOCALAPPDATA%\Roguelancer\Saves\player_save.json`); STORY2 `StoryProgressStore` (`story_save.json`, versioned, separate slot) | STORY2 added the separate, versioned story slot (objective step, flags, granted rewards, possessions); open-world saves are unchanged. STORY6 added named checkpoints (`StoryCheckpoints`), `Inspect`/`TryReplace` on the store, and the split between the campaign and `StoryEscapeAttempt`. **Remaining gap:** dwelling ownership |
 | Ship continuity | `ShipLoadout`, `ShipDealer`, `Ship` | The stolen craft becomes the player ship through the same path a ship purchase uses |
-| Entry and startup | `RoguelancerGame` constructor arguments; there is no main menu in code (startup goes straight into spaceflight; `Content/Textures/menu.jpg` exists but nothing references it) | **Gap:** a main menu with New Story / Continue Story. STORY1 adds only a development entry (`--story-detention`) |
+| Entry and startup | `RoguelancerGame` constructor arguments; there is no main menu in code (startup goes straight into spaceflight; `Content/Textures/menu.jpg` exists but nothing references it) | STORY6 added the Story Mode menu (`StoryMenu`, F11 in flight or `--story-menu`); the development entry `--story-detention` remains. **Gap:** a main menu for the whole game |
 
 ## Proposed architecture (not implemented in STORY1)
 
@@ -76,7 +76,7 @@ StoryCampaign (data: campaign id, ordered chapters, checkpoints)
 
 * **Interiors** are `IInteriorEnvironment` scenes selected by a stable facility id (`story1.detention.lndf04`).
 * **Dwellings**: `AdamDwellingId = story.dwelling.adam.cell_a3` is the first entry of a future dwelling registry, with ownership and stored items.
-* **Checkpoints** are named states, for example `story1.wake_in_cell`, `story2.first_trade`, `story3.escape_maintenance`, `story4.hangar_reached`. Each is a save point.
+* **Checkpoints** are named states. STORY6 implemented them; the ids and the rules for adding one are in `STORY6_CAMPAIGN_AND_CHECKPOINTS.md`.
 
 ## Phase plan
 
@@ -90,7 +90,7 @@ This is the current development direction (owner's STORY2 brief), not a prohibit
 | STORY3 | Whispers of Escape: the first conversation about leaving (explore or defer), one observation objective, two patrolling guards | **Complete** (`STORY3_WHISPERS_OF_ESCAPE.md`). Schedules, shift changes and pathfinding were deliberately left out; take them up only when a later phase needs them |
 | STORY4 | Everything Has a Price: personal items with a carry limit, locker A-3 as storage, three one-time trades with Kell and Vasko | **Complete** (`STORY4_EVERYTHING_HAS_A_PRICE.md`). The escape phase must honour its knowledge, favour and shim ids |
 | STORY5 | Prison Brawl and Non-Lethal Defeat: a reusable unarmed melee system (punch, kick, block, hit reaction, stagger, knockdown), one fight Adam can win or lose, and recovery in his own cell | **Complete** (`STORY5_PRISON_BRAWL.md`). Subdue and arrest by guards were not part of its brief; they belong with recapture in STORY7 |
-| STORY6 | Story Mode menu, campaign state and persistence: New/Continue Story, a versioned `StoryProgress` save block, persistent versus temporary state | — |
+| STORY6 | Story Mode menu, campaign state and persistence: New and Continue, named checkpoints, lasting campaign state versus a temporary escape attempt | **Complete** (`STORY6_CAMPAIGN_AND_CHECKPOINTS.md`). STORY7 starts from `story.checkpoint.ready_for_escape` and recovers through `RecoverStoryAttempt` |
 | STORY7 | Prison escape and recapture: the escape approaches, alarm state, return to the same cell on defeat | — |
 | STORY8 | Civilian spacecraft theft and launch: an inferior civilian craft from the hangar, handoff to flight with fugitive status | — |
 | STORY9 | Spaceflight pursuit and return to prison on capture | — |
@@ -103,5 +103,5 @@ This is the current development direction (owner's STORY2 brief), not a prohibit
 
 | Item | Origin | Status |
 |---|---|---|
-| Guard shift changes (the checkpoint rotation Vasko mentions) | Recommended for STORY3; missing from its brief | **Not implemented.** STORY3 added fixed patrols only, and neither STORY4 nor STORY5 needed shifts. Assign it to a phase before the escape (STORY7) relies on it |
+| Guard shift changes (the checkpoint rotation Vasko mentions) | Recommended for STORY3; missing from its brief | **Not implemented.** STORY3 added fixed patrols only, and STORY4 to STORY6 did not need shifts. Assign it to a phase before the escape (STORY7) relies on it |
 | Guards who subdue and arrest Adam | STORY5's original roadmap line | **Not implemented.** STORY5 built the melee system and the recovery they need; assign them to STORY7 |

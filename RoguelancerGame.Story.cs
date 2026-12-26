@@ -114,22 +114,26 @@ namespace Roguelancer {
             }
         }
 
-        private bool EnterStoryMode(KeyboardState keyboardState, string reason)
+        private bool CanEnterStoryNow()
         {
-            if (_stationTestMode || _stationDockUI?.IsDocked == true || _systemMap?.IsVisible == true || _jumpHoleManager?.IsInTransit == true)
-            {
-                _notificationManager?.ShowMessage("Leave the current station/overlay before entering the detention facility", 3f);
-                return false;
-            }
-            if (!EnsureStorySceneLoaded()) return false;
+            if (!_stationTestMode && _stationDockUI?.IsDocked != true && _systemMap?.IsVisible != true && _jumpHoleManager?.IsInTransit != true) return true;
+            _notificationManager?.ShowMessage("Leave the current station/overlay before entering the detention facility", 3f);
+            return false;
+        }
 
+        /// <summary>
+        /// Everything temporary about being in the facility, rebuilt from the
+        /// campaign: Adam in his cell, doors shut, everybody in place, nobody
+        /// fighting. Reads nothing from disk and changes no campaign fact.
+        /// </summary>
+        private void ResetStoryVisit()
+        {
             _storyScene!.ResetSession();
             _storyPlayer!.ResetToSpawn();
             _storyCamera!.Reset(_storyPlayer.Position, _storyScene.SpawnYawDegrees);
             _storyCamera.SetOrientation(_storyScene.SpawnYawDegrees, _storyScene.SpawnPitchDegrees);
             _storyCamera.Update(_storyPlayer.Position, 0.0f, recenterMouse: false, _storyScene);
             PopulateStoryFacility();
-            EnsureStoryProgressLoaded();
             _storyObjective!.ResetTransientState();
             _storyPlanning!.ResetTransientState();
             _storyBarter!.ResetTransientState();
@@ -138,15 +142,26 @@ namespace Roguelancer {
             _storyWatch.Stop();
             PrepareStoryFight();
             RebuildStoryInteractions();
-            _storyMessage = _storyBarter.IsUnlocked && !_storyBarter.IsComplete
+        }
+
+        private bool EnterStoryMode(KeyboardState keyboardState, string reason, bool fromMenu = false)
+        {
+            if (!CanEnterStoryNow() || !EnsureStorySceneLoaded()) return false;
+
+            _storyFromMenu = fromMenu;
+            _storyRecovery.Cancel();
+            _storyAttempt.End();
+            EnsureStoryProgressLoaded();
+            ResetStoryVisit();
+            _storyMessage = _storyBarter!.IsUnlocked && !_storyBarter.IsComplete
                 ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyBarter.StepText}."
-                : _storyBrawl.IsUnlocked && !_storyBrawl.IsComplete
+                : _storyBrawl!.IsUnlocked && !_storyBrawl.IsComplete
                 ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyBrawl.StepText}."
-                : _storyPlanning.IsComplete
+                : _storyPlanning!.IsComplete
                 ? "Cell A-3, Liberty Navy Detention Facility LNDF-04."
                 : _storyPlanning.IsUnlocked
                 ? $"Cell A-3, Liberty Navy Detention Facility LNDF-04. {_storyPlanning.StepText}."
-                : $"You wake in cell A-3. Liberty Navy Detention Facility LNDF-04. Objective: {_storyObjective.StepText}.";
+                : $"You wake in cell A-3. Liberty Navy Detention Facility LNDF-04. Objective: {_storyObjective!.StepText}.";
             _storyMessageRemaining = 7.0f;
             _storyEscapeHeld = keyboardState.IsKeyDown(Keys.Escape);
             _storyInteractHeld = keyboardState.IsKeyDown(Keys.E);
@@ -154,16 +169,19 @@ namespace Roguelancer {
             _storyMode = true;
             _storyEntryCount++;
             IsMouseVisible = false;
-            Window.Title = $"Roguelancer - {DetentionFacilityScene.FacilityDisplayName} (STORY1 development)";
+            Window.Title = $"Roguelancer - {DetentionFacilityScene.FacilityDisplayName}{(fromMenu ? string.Empty : " (STORY1 development)")}";
             Mouse.SetPosition(GraphicsDevice.Viewport.Width / 2, GraphicsDevice.Viewport.Height / 2);
-            Console.WriteLine($"[STORY1] Entered {DetentionFacilityScene.FacilityId} ({reason}); entry #{_storyEntryCount}; spawn={DetentionFacilityScene.AdamSpawnId} at {FormatVector(_storyPlayer.Position)} dwelling={DetentionFacilityScene.AdamDwellingId}");
+            Console.WriteLine($"[STORY1] Entered {DetentionFacilityScene.FacilityId} ({reason}); entry #{_storyEntryCount}; spawn={DetentionFacilityScene.AdamSpawnId} at {FormatVector(_storyPlayer!.Position)} checkpoint={StoryCheckpoints.Reached(_storyObjective!).Id} dwelling={DetentionFacilityScene.AdamDwellingId}");
             return true;
         }
 
         private void ExitStoryMode()
         {
             if (!_storyMode) return;
+            if (_storySaveFailed) SaveStoryProgress("retry on leaving");
             _storyMode = false;
+            _storyRecovery.Cancel();
+            _storyAttempt.End();
             _storyInteractions.Clear();
             _storyPrompt = null;
             _storyWatch.Stop();
@@ -175,7 +193,7 @@ namespace Roguelancer {
             IsMouseVisible = !_playerShip.IsFreeFlightMode;
             Window.Title = "Roguelancer";
             _camera?.Follow(_playerShip.Position, _playerShip.Forward, _playerShip.Up, 1.0f);
-            _notificationManager?.ShowMessage("Left the detention facility (development). F9 re-enters.", 3f);
+            if (!_storyFromMenu) _notificationManager?.ShowMessage("Left the detention facility (development). F9 re-enters.", 3f);
             Console.WriteLine("[STORY1] Left the detention facility; space flight resumed unchanged.");
         }
 
@@ -315,11 +333,8 @@ namespace Roguelancer {
             }
             StoryProgressLoadStatus status = _storyProgressStore.TryLoad(out StoryProgressData? data, out string detail);
             List<string> warnings = new();
-            _storyObjective = StoryOpeningObjective.FromData(status == StoryProgressLoadStatus.Loaded ? data : null, warnings);
-            _storyPlanning = new StoryEscapePlanning(_storyObjective);
-            _storyBarter = new StoryBarter(_storyObjective, _storyPlanning);
-            _storyBrawl = new StoryBrawl(_storyObjective, _storyBarter);
-            Console.WriteLine($"[STORY2] Story save {_storyProgressStore.SavePath}: {status}{(string.IsNullOrEmpty(detail) ? string.Empty : $" ({detail})")}; objective step {_storyObjective.Step}, escape planning {_storyPlanning.Step}, holo-photo at {_storyObjective.LocationOf(StoryOpeningIds.PhotoItemId)}");
+            UseStoryProgress(_storyProgressStore, StoryOpeningObjective.FromData(status == StoryProgressLoadStatus.Loaded ? data : null, warnings));
+            Console.WriteLine($"[STORY2] Story save {_storyProgressStore.SavePath}: {status}{(string.IsNullOrEmpty(detail) ? string.Empty : $" ({detail})")}; objective step {_storyObjective!.Step}, escape planning {_storyPlanning!.Step}, holo-photo at {_storyObjective.LocationOf(StoryOpeningIds.PhotoItemId)}");
             foreach (string warning in warnings) Console.WriteLine($"[STORY2]   repaired: {warning}");
             if (status is StoryProgressLoadStatus.NewerVersion or StoryProgressLoadStatus.Corrupt)
             {
@@ -332,14 +347,29 @@ namespace Roguelancer {
             }
         }
 
+        /// <summary>Makes this the running campaign. Everything built on the old progress is replaced with it.</summary>
+        private void UseStoryProgress(StoryProgressStore store, StoryOpeningObjective progress)
+        {
+            _storyProgressStore = store;
+            _storyObjective = progress;
+            _storyPlanning = new StoryEscapePlanning(progress);
+            _storyBarter = new StoryBarter(progress, _storyPlanning);
+            _storyBrawl = new StoryBrawl(progress, _storyBarter);
+            _storyCheckpointId = StoryCheckpoints.Reached(progress).Id;
+            _storySaveFailed = false;
+        }
+
         private bool SaveStoryProgress(string reason)
         {
             if (_storyObjective == null || _storyProgressStore == null) return false;
             bool ok = _storyProgressStore.TrySave(_storyObjective.ToData(), out string failure);
-            _storySaveStatus = ok ? "Progress saved" : $"Story progress NOT saved: {failure}";
+            _storySaveFailed = !ok;
+            StoryCheckpoint checkpoint = StoryCheckpoints.Reached(_storyObjective);
+            _storySaveStatus = !ok ? $"Story progress NOT saved: {failure}" : checkpoint.Id == _storyCheckpointId ? "Progress saved" : $"Progress saved. Checkpoint: {checkpoint.Title}";
+            if (ok) _storyCheckpointId = checkpoint.Id;
             _storySaveStatusRemaining = ok ? 3.0f : 8.0f;
             Console.WriteLine(ok
-                ? $"[STORY2] Story progress saved ({reason}): step {_storyObjective.Step}, escape planning {_storyPlanning?.Step} -> {_storyProgressStore.SavePath}"
+                ? $"[STORY2] Story progress saved ({reason}): step {_storyObjective.Step}, escape planning {_storyPlanning?.Step}, checkpoint {checkpoint.Id} -> {_storyProgressStore.SavePath}"
                 : $"[STORY2] Story progress NOT saved ({reason}): {failure}");
             return ok;
         }
@@ -535,12 +565,14 @@ namespace Roguelancer {
                 UpdateStoryWorld(dt, new KeyboardState());
                 return;
             }
-            if ((!_storyEscapeHeld && Pressed(Keys.Escape)) || (!_storyEntryKeyHeld && Pressed(Keys.F9)))
+            bool dev = !_storyFromMenu; // a campaign played from the menu has no development shortcuts through locked doors
+            if ((!_storyEscapeHeld && Pressed(Keys.Escape)) || (dev && !_storyEntryKeyHeld && Pressed(Keys.F9)))
             {
                 ExitStoryMode();
+                if (_storyFromMenu) OpenStoryMenu("left the facility");
                 return;
             }
-            if (Pressed(Keys.F8))
+            if (dev && Pressed(Keys.F8))
             {
                 _storyScene.InspectionOverride = !_storyScene.InspectionOverride;
                 SayStory(_storyScene.InspectionOverride
@@ -779,7 +811,14 @@ namespace Roguelancer {
                 _spriteBatch.DrawString(_font, "DEV INSPECTION OVERRIDE ACTIVE (not campaign escape)", new Vector2(panel.X + 12, panel.Y + 90), new Color(255, 170, 60), 0f, Vector2.Zero, 0.7f, SpriteEffects.None, 0f);
             if (_storyShowHelp)
             {
-                string[] help =
+                string[] help = _storyFromMenu
+                    ? new[]
+                    {
+                        "WASD move  Shift run  Space jump  Mouse look  E interact",
+                        "V first/third person   R back to cell   H help",
+                        "Esc  leave to the Story Mode menu",
+                    }
+                    : new[]
                 {
                     "WASD move  Shift run  Space jump  Mouse look  E interact",
                     "V first/third person   F8 dev inspection override (restricted doors)",
@@ -1532,6 +1571,7 @@ namespace Roguelancer {
             BuildEscapeTourActions(tour, Act, Do, Walk, Face, Press, Capture, MeetReyes);
             BuildBarterTourActions(tour, Act, Do, Walk, Face, Press, Capture);
             BuildBrawlTourActions(tour, Act, Do, Walk, Face, Press, Capture);
+            BuildCampaignTourActions(tour, Do, Capture);
             Do("walkthrough end", () => tour.ShowPrompt = false);
         }
 
@@ -1948,7 +1988,7 @@ namespace Roguelancer {
         {
             TourLog($"RESULT: {tour.Passed} passed, {tour.Failed} failed");
             StringBuilder report = new();
-            report.AppendLine("# STORY1 + STORY2 + STORY3 + STORY4 + STORY5 detention facility runtime tour");
+            report.AppendLine("# STORY1 + STORY2 + STORY3 + STORY4 + STORY5 + STORY6 detention facility runtime tour");
             report.AppendLine();
             report.AppendLine($"Generated by `--story-detention-tour` at {DateTime.Now:yyyy-MM-dd HH:mm:ss}. Renderer: MonoGame {GraphicsDevice.Adapter.Description}, back buffer {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}.");
             report.AppendLine();

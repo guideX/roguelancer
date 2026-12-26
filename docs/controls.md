@@ -33,6 +33,12 @@
 - `N`: refuse the demand; the police become hostile.
 - The surrender window lasts 8 seconds. Leaving the 4,200 m enforcement radius, entering trade-lane transit, timing out, or destroying the scanner is treated as refusal.
 
+## Story Mode
+
+- `F11`: open the Story Mode menu from normal spaceflight (New, Continue, Back). Flight is paused while it is open.
+- In the menu: `Up/Down` or `W/S` and `Enter`, or the number keys. `Esc` goes back.
+- In the facility: `WASD` move, `Shift` run, `Space` jump, mouse look, `E` interact, `V` first/third person, `R` back to the cell, `H` help. `Esc` returns to the Story Mode menu.
+
 ## Developer station test
 
 - `F10`: enter the isolated industrial station on-foot test bay from normal spaceflight.

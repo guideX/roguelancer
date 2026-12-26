@@ -53,9 +53,9 @@ namespace Roguelancer {
                 scene.Geometry.IsSegmentClear, scene.MoveCharacterObstacle, _storyMeleeClips.For(dray.Asset), opponentProfile: StoryBrawl.DrayProfile);
         }
 
+        /// <summary>A running <see cref="DefeatRecovery"/> is left alone: it may be what is resetting the visit.</summary>
         private void ClearStoryFight()
         {
-            _storyRecovery.Cancel();
             _storyAdamMelee?.Stop();
             _storyAdamMelee = null;
             _storyFight = null;

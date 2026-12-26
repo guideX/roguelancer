@@ -20,6 +20,8 @@ namespace Roguelancer;
 ///   --story3-smoke               headless STORY3 escape planning / patrol smoke suite (also part of --all-smoke)
 ///   --story4-smoke               headless STORY4 storage / barter smoke suite (also part of --all-smoke)
 ///   --story5-smoke               headless STORY5 melee / prison fight smoke suite (also part of --all-smoke)
+///   --story6-smoke               headless STORY6 campaign menu / checkpoint smoke suite (also part of --all-smoke)
+///   --story-menu                 open the Story Mode menu at startup (F11 opens it from space flight)
 ///   --story-save-path=PATH       development: use this story save file instead of %LOCALAPPDATA%\Roguelancer\Saves\story_save.json
 ///   --story-reset-progress       development: set the existing story save aside (renamed, not deleted) and start the opening fresh
 /// </summary>
@@ -37,7 +39,9 @@ public sealed record StoryLaunchOptions(
     bool ResetStoryProgress = false,
     bool RunStory3Smoke = false,
     bool RunStory4Smoke = false,
-    bool RunStory5Smoke = false)
+    bool RunStory5Smoke = false,
+    bool RunStory6Smoke = false,
+    bool OpenMenuAtStartup = false)
 {
     public static readonly StoryLaunchOptions None = new(false, false, false, null, false, false, null);
 
@@ -75,6 +79,8 @@ public sealed record StoryLaunchOptions(
             ResetStoryProgress: Has("--story-reset-progress"),
             RunStory3Smoke: Has("--story3-smoke"),
             RunStory4Smoke: Has("--story4-smoke"),
-            RunStory5Smoke: Has("--story5-smoke"));
+            RunStory5Smoke: Has("--story5-smoke"),
+            RunStory6Smoke: Has("--story6-smoke"),
+            OpenMenuAtStartup: Has("--story-menu"));
     }
 }

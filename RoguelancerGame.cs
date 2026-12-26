@@ -2038,8 +2038,15 @@ namespace Roguelancer {
                 Environment.Exit(result.Failed == 0 ? 0 : 1);
             }
 
+            if (_storyOptions.RunStory6Smoke)
+            {
+                var result = RunStory6CampaignSmokeTest();
+                Environment.Exit(result.Failed == 0 ? 0 : 1);
+            }
+
             // STORY1 development entry (--story-detention). Default startup is unchanged.
             InitializeStoryDevelopmentEntry();
+            if (_storyOptions.OpenMenuAtStartup && !_storyMode) OpenStoryMenu("startup");
         }
 
         private (int Passed, int Failed) RunAllSmokeTests()
@@ -2105,6 +2112,7 @@ namespace Roguelancer {
             RunAllSmokeSuite("story 3 escape planning smoke", RunStory3EscapePlanningSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("story 4 storage and barter smoke", RunStory4BarterSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("story 5 melee and prison fight smoke", RunStory5BrawlSmokeTest, ref suitesPassed, ref suitesFailed);
+            RunAllSmokeSuite("story 6 campaign menu and checkpoint smoke", RunStory6CampaignSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction distress response smoke", RunFactionDistressResponseSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction combat escalation smoke", RunFactionCombatEscalationSmokeTest, ref suitesPassed, ref suitesFailed);
             RunAllSmokeSuite("faction combat disengagement smoke", RunFactionCombatDisengagementSmokeTest, ref suitesPassed, ref suitesFailed);
@@ -3790,7 +3798,15 @@ namespace Roguelancer {
                 return; // Skip the rest of the update logic
             }
 
-            // STORY1 detention facility (development entry only).
+            // STORY6 Story Mode menu. Space flight is paused, as it is inside the facility.
+            if (_storyMenu != null) {
+                UpdateStoryMenu(keyboardState);
+                _prevKeys = keyboardState;
+                _prevMouseState = mouseState;
+                base.Update(gameTime);
+                return;
+            }
+            // STORY1 detention facility.
             if (_storyMode) {
                 UpdateStoryMode(gameTime, keyboardState, mouseState);
                 _prevKeys = keyboardState;
@@ -3800,6 +3816,13 @@ namespace Roguelancer {
             }
             if (_storyOptions.DevEntryEnabled && !_stationTestMode && keyboardState.IsKeyDown(Keys.F9) && _prevKeys.IsKeyUp(Keys.F9)) {
                 EnterStoryMode(keyboardState, "F9 re-entry");
+                _prevKeys = keyboardState;
+                _prevMouseState = mouseState;
+                base.Update(gameTime);
+                return;
+            }
+            if (!_stationTestMode && keyboardState.IsKeyDown(Keys.F11) && _prevKeys.IsKeyUp(Keys.F11)) {
+                OpenStoryMenu("F11");
                 _prevKeys = keyboardState;
                 _prevMouseState = mouseState;
                 base.Update(gameTime);
@@ -7795,6 +7818,10 @@ namespace Roguelancer {
         }
 
         private void DrawCore(GameTime gameTime) {
+            if (_storyMenu != null) {
+                DrawStoryMenu();
+                return;
+            }
             if (_storyMode) {
                 DrawStoryMode(gameTime);
                 return;
